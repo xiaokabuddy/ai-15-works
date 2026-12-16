@@ -1,0 +1,2236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1F1611" />
+  <title>2026 年度报告 · 社区咖啡小店</title>
+  <style>
+    :root {
+      --espresso: #1E1510;
+      --espresso-soft: #2C2019;
+      --roast: #4B3325;
+      --caramel: #B96B33;
+      --amber: #DDA15E;
+      --gold: #E6B34B;
+      --cream: #FAF4EA;
+      --oat: #F2E7D5;
+      --paper: #FFFBF5;
+      --ink: #2A1D15;
+      --ink-muted: #755E4E;
+      --rain-bg: #182028;
+      --rain-card: #222C37;
+      --rain-accent: #90B4CE;
+      --serif: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "PMingLiU", Georgia, serif;
+      --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #140E0B;
+      font-family: var(--sans);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Desktop presentation stage */
+    .stage {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(185, 107, 51, 0.16), transparent 50%),
+        radial-gradient(circle at 80% 80%, rgba(230, 179, 75, 0.10), transparent 45%),
+        #140E0B;
+    }
+
+    .phone-frame {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      position: relative;
+      overflow: hidden;
+      background: var(--cream);
+    }
+
+    @media (min-width: 500px) {
+      .phone-frame {
+        width: 412px;
+        height: min(844px, 94dvh);
+        border-radius: 36px;
+        box-shadow:
+          0 32px 90px rgba(0, 0, 0, 0.65),
+          0 0 0 1px rgba(255, 240, 220, 0.12),
+          0 0 0 8px #201712;
+      }
+    }
+
+    /* Top progress bar */
+    .progress-track {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      z-index: 40;
+      background: rgba(128, 100, 80, 0.18);
+    }
+    .progress-fill {
+      height: 100%;
+      width: 11.11%;
+      background: linear-gradient(90deg, var(--caramel), var(--gold));
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Subtle top badge */
+    .top-bar {
+      position: absolute;
+      top: max(12px, env(safe-area-inset-top));
+      left: 20px;
+      right: 20px;
+      z-index: 30;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      transition: color 0.35s ease;
+    }
+    .top-bar.is-dark { color: rgba(250, 244, 234, 0.6); }
+    .top-bar.is-light { color: rgba(42, 29, 21, 0.52); }
+
+    .page-counter {
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+
+    /* Side nav dots */
+    .side-dots {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 35;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .side-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 99px;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      background: rgba(130, 100, 80, 0.35);
+      transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .side-dots.is-dark .side-dot {
+      background: rgba(250, 244, 234, 0.28);
+    }
+    .side-dot.active {
+      height: 18px;
+      background: var(--caramel);
+    }
+    .side-dots.is-dark .side-dot.active {
+      background: var(--gold);
+    }
+
+    /* Main scroll container */
+    .deck {
+      width: 100%;
+      height: 100%;
+      overflow-y: scroll;
+      scroll-snap-type: y mandatory;
+      scroll-behavior: smooth;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      overscroll-behavior-y: contain;
+    }
+    .deck::-webkit-scrollbar { display: none; }
+
+    /* Individual slide */
+    .slide {
+      width: 100%;
+      height: 100%;
+      min-height: 100%;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: clamp(46px, 6.5vh, 62px) 24px clamp(26px, 4vh, 38px);
+    }
+
+    /* Subtle tactile paper dots */
+    .slide::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.04;
+      background-image: radial-gradient(currentColor 0.8px, transparent 0.8px);
+      background-size: 16px 16px;
+    }
+
+    /* Slide Themes */
+    .theme-cover {
+      background:
+        radial-gradient(circle at 80% 18%, rgba(221, 161, 94, 0.22), transparent 46%),
+        radial-gradient(circle at 18% 85%, rgba(185, 107, 51, 0.24), transparent 52%),
+        linear-gradient(168deg, #241913 0%, #19110C 100%);
+      color: var(--cream);
+    }
+    .theme-cream {
+      background:
+        radial-gradient(circle at 90% 10%, rgba(221, 161, 94, 0.20), transparent 42%),
+        linear-gradient(180deg, #FCF7EF 0%, #F4E9D7 100%);
+      color: var(--ink);
+    }
+    .theme-oat {
+      background:
+        radial-gradient(circle at 10% 14%, rgba(185, 107, 51, 0.13), transparent 45%),
+        linear-gradient(180deg, #F6ECDC 0%, #EFE0C8 100%);
+      color: var(--ink);
+    }
+    .theme-roast {
+      background:
+        radial-gradient(circle at 85% 20%, rgba(230, 179, 75, 0.16), transparent 45%),
+        linear-gradient(170deg, #2B1E16 0%, #1C130E 100%);
+      color: var(--cream);
+    }
+    .theme-dusk {
+      background:
+        radial-gradient(circle at 50% 0%, rgba(235, 176, 98, 0.22), transparent 45%),
+        linear-gradient(180deg, #FDF7EC 0%, #F2E3CE 60%, #E7D2B7 100%);
+      color: var(--ink);
+    }
+    .theme-midnight {
+      background:
+        radial-gradient(circle at 78% 18%, rgba(230, 179, 75, 0.18), transparent 40%),
+        radial-gradient(circle at 20% 78%, rgba(185, 107, 51, 0.18), transparent 46%),
+        linear-gradient(175deg, #1B1513 0%, #110E0D 100%);
+      color: var(--cream);
+    }
+    .theme-rain {
+      background:
+        radial-gradient(circle at 75% 15%, rgba(144, 180, 206, 0.16), transparent 45%),
+        radial-gradient(circle at 20% 80%, rgba(185, 107, 51, 0.16), transparent 45%),
+        linear-gradient(175deg, #1A232D 0%, #121820 100%);
+      color: #EEF3F7;
+    }
+    .theme-finale {
+      background:
+        radial-gradient(circle at 50% 0%, rgba(221, 161, 94, 0.22), transparent 50%),
+        linear-gradient(180deg, #231812 0%, #17100C 100%);
+      color: var(--cream);
+    }
+
+    /* Entrance animations */
+    .reveal {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .slide.is-active .reveal {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .slide.is-active .d1 { transition-delay: 0.06s; }
+    .slide.is-active .d2 { transition-delay: 0.16s; }
+    .slide.is-active .d3 { transition-delay: 0.28s; }
+    .slide.is-active .d4 { transition-delay: 0.40s; }
+    .slide.is-active .d5 { transition-delay: 0.52s; }
+
+    /* Shared Typography */
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      color: var(--caramel);
+      margin-bottom: 10px;
+    }
+    .theme-cover .kicker,
+    .theme-roast .kicker,
+    .theme-midnight .kicker,
+    .theme-finale .kicker {
+      color: var(--gold);
+    }
+    .theme-rain .kicker {
+      color: var(--rain-accent);
+    }
+
+    .kicker::before {
+      content: "";
+      width: 18px;
+      height: 1.5px;
+      background: currentColor;
+      border-radius: 2px;
+    }
+
+    .headline {
+      font-family: var(--serif);
+      font-size: clamp(24px, 6.2vw, 29px);
+      line-height: 1.32;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    .big-num {
+      font-family: var(--sans);
+      font-variant-numeric: tabular-nums;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+    }
+    .big-num .unit {
+      font-size: 0.34em;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      margin-left: 4px;
+      opacity: 0.8;
+    }
+
+    .story-copy {
+      font-size: clamp(13.5px, 3.6vw, 15px);
+      line-height: 1.72;
+      color: var(--ink-muted);
+    }
+    .theme-cover .story-copy,
+    .theme-roast .story-copy,
+    .theme-midnight .story-copy,
+    .theme-finale .story-copy {
+      color: rgba(250, 244, 234, 0.78);
+    }
+    .theme-rain .story-copy {
+      color: rgba(238, 243, 247, 0.78);
+    }
+
+    .highlight {
+      color: var(--caramel);
+      font-weight: 700;
+    }
+    .theme-cover .highlight,
+    .theme-roast .highlight,
+    .theme-midnight .highlight,
+    .theme-finale .highlight {
+      color: var(--gold);
+    }
+    .theme-rain .highlight {
+      color: #F0C27B;
+    }
+
+    /* Swipe hint */
+    .swipe-hint {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      opacity: 0.68;
+      padding-top: 6px;
+    }
+    .swipe-chevron {
+      width: 18px;
+      height: 18px;
+      animation: floatUp 1.8s ease-in-out infinite;
+    }
+    @keyframes floatUp {
+      0%, 100% { transform: translateY(3px); opacity: 0.45; }
+      50% { transform: translateY(-4px); opacity: 1; }
+    }
+
+    /* ===================== SLIDE 1: COVER ===================== */
+    .cover-center {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      position: relative;
+      z-index: 2;
+    }
+    .cover-year {
+      font-family: var(--serif);
+      font-size: clamp(64px, 18vw, 82px);
+      font-weight: 700;
+      line-height: 0.95;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #FFF5E4 15%, #E6B34B 75%, #C6783C 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin-bottom: 12px;
+    }
+    .cover-title {
+      font-family: var(--serif);
+      font-size: clamp(26px, 7vw, 32px);
+      font-weight: 700;
+      line-height: 1.3;
+      margin-bottom: 14px;
+    }
+    .cover-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 13px;
+      border-radius: 99px;
+      background: rgba(230, 179, 75, 0.13);
+      border: 1px solid rgba(230, 179, 75, 0.32);
+      color: var(--gold);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      width: fit-content;
+      margin-bottom: 18px;
+    }
+    .cover-art {
+      width: clamp(148px, 40vw, 176px);
+      height: clamp(148px, 40vw, 176px);
+      margin: 4px auto 18px;
+      display: block;
+    }
+    .steam-path {
+      stroke-dasharray: 42;
+      stroke-dashoffset: 42;
+      animation: steamRise 3.2s ease-in-out infinite;
+    }
+    .steam-path.s2 { animation-delay: 0.7s; }
+    .steam-path.s3 { animation-delay: 1.4s; }
+    @keyframes steamRise {
+      0% { stroke-dashoffset: 42; opacity: 0; transform: translateY(6px); }
+      35% { opacity: 0.85; }
+      70% { stroke-dashoffset: 0; opacity: 0.65; }
+      100% { stroke-dashoffset: -42; opacity: 0; transform: translateY(-8px); }
+    }
+
+    /* ===================== SLIDE 2: YEAR OVERVIEW ===================== */
+    .hero-pair {
+      display: grid;
+      grid-template-columns: 0.9fr 1.28fr;
+      gap: 10px;
+      margin: clamp(10px, 1.8vh, 16px) 0;
+    }
+    .metric-card {
+      background: rgba(255, 251, 245, 0.85);
+      border: 1px solid rgba(185, 107, 51, 0.16);
+      border-radius: 18px;
+      padding: 14px 13px;
+      box-shadow: 0 8px 24px rgba(75, 51, 37, 0.06);
+      min-width: 0;
+    }
+    .metric-label {
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-bottom: 6px;
+    }
+    .metric-val {
+      font-size: clamp(26px, 7vw, 35px);
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    .metric-val.accent { color: var(--caramel); }
+    .metric-sub {
+      margin-top: 6px;
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+
+    .calendar-box {
+      background: rgba(255, 251, 245, 0.85);
+      border: 1px solid rgba(185, 107, 51, 0.15);
+      border-radius: 20px;
+      padding: 14px 16px;
+      box-shadow: 0 10px 26px rgba(75, 51, 37, 0.05);
+    }
+    .calendar-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-bottom: 10px;
+    }
+    .legend-row {
+      display: flex;
+      gap: 12px;
+      font-size: 11px;
+    }
+    .legend-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+    .dot-grid {
+      display: grid;
+      grid-template-columns: repeat(25, 1fr);
+      gap: 3.5px;
+    }
+    .day-dot {
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: var(--caramel);
+      opacity: 0;
+      transform: scale(0.4);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    .day-dot.rest {
+      background: rgba(117, 94, 78, 0.22);
+    }
+    .day-dot.cny {
+      background: #D9534F;
+    }
+    .slide.is-active .day-dot {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* ===================== SLIDE 3: MONTHLY REVENUE ===================== */
+    .rev-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 8px 10px;
+      margin-top: 8px;
+    }
+    .rev-total {
+      font-size: clamp(30px, 8.2vw, 39px);
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    .peak-tag {
+      background: var(--caramel);
+      color: #FFFBF5;
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 99px;
+      white-space: nowrap;
+      box-shadow: 0 6px 14px rgba(185, 107, 51, 0.28);
+    }
+
+    .chart-card {
+      background: rgba(255, 251, 245, 0.9);
+      border: 1px solid rgba(185, 107, 51, 0.16);
+      border-radius: 22px;
+      padding: 14px 12px 12px;
+      margin: 10px 0;
+      box-shadow: 0 12px 28px rgba(75, 51, 37, 0.06);
+    }
+    .month-inspector {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      margin-bottom: 8px;
+      border-radius: 12px;
+      background: #F6ECDD;
+      font-size: 12.5px;
+    }
+    .inspector-month {
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .inspector-note {
+      font-size: 11.5px;
+      color: var(--caramel);
+      font-weight: 600;
+      margin-left: 6px;
+    }
+    .inspector-val {
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--caramel);
+      font-size: 15px;
+    }
+
+    .bar-chart-wrap {
+      width: 100%;
+      height: clamp(165px, 24vh, 210px);
+    }
+    .bar-rect {
+      cursor: pointer;
+      transform-box: fill-box;
+      transform-origin: center bottom;
+      transform: scaleY(0);
+      transition-property: transform, fill, opacity;
+      transition-duration: 0.75s, 0.2s, 0.2s;
+      transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1), ease, ease;
+      transition-delay: var(--bar-delay, 0ms), 0ms, 0ms;
+    }
+    .slide.is-active .bar-rect {
+      transform: scaleY(1);
+    }
+    .tap-tip {
+      text-align: center;
+      font-size: 11px;
+      color: var(--ink-muted);
+      margin-top: 4px;
+      opacity: 0.78;
+    }
+
+    /* ===================== SLIDE 4: TOP ITEMS ===================== */
+    .item-list {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(9px, 1.5vh, 13px);
+      margin: 10px 0;
+    }
+    .item-row {
+      background: rgba(255, 248, 238, 0.07);
+      border: 1px solid rgba(250, 244, 234, 0.10);
+      border-radius: 16px;
+      padding: 11px 14px;
+    }
+    .item-row.is-osmanthus {
+      background: linear-gradient(135deg, rgba(230, 179, 75, 0.18), rgba(185, 107, 51, 0.12));
+      border-color: rgba(230, 179, 75, 0.42);
+    }
+    .item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 7px;
+    }
+    .item-name-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .item-rank {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--gold);
+      width: 18px;
+      font-variant-numeric: tabular-nums;
+    }
+    .item-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--cream);
+    }
+    .item-badge {
+      font-size: 10.5px;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: rgba(230, 179, 75, 0.22);
+      color: #F7D488;
+      font-weight: 600;
+    }
+    .item-count {
+      font-size: 15px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--cream);
+    }
+    .item-count small {
+      font-size: 11px;
+      font-weight: 400;
+      opacity: 0.68;
+      margin-left: 2px;
+    }
+    .item-track {
+      height: 7px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.09);
+      overflow: hidden;
+    }
+    .item-bar {
+      height: 100%;
+      width: 0;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #C77C43, #E6B34B);
+      transition: width 1s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .item-row.is-osmanthus .item-bar {
+      background: linear-gradient(90deg, #E8B13E, #FFE08A);
+    }
+    .slide.is-active .item-bar {
+      width: var(--target-w);
+    }
+
+    /* ===================== SLIDE 5: TIME SLOTS ===================== */
+    .slot-stage {
+      background: rgba(255, 251, 245, 0.88);
+      border: 1px solid rgba(185, 107, 51, 0.16);
+      border-radius: 22px;
+      padding: 14px 14px 12px;
+      margin: 10px 0;
+      box-shadow: 0 10px 28px rgba(75, 51, 37, 0.06);
+    }
+    .slot-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      align-items: end;
+      height: clamp(148px, 21vh, 184px);
+      padding-top: 22px;
+    }
+    .slot-col {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      cursor: pointer;
+    }
+    .slot-num {
+      font-size: 11px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-muted);
+      margin-bottom: 5px;
+      transition: color 0.25s ease, transform 0.25s ease;
+    }
+    .slot-col.active .slot-num {
+      color: var(--caramel);
+      transform: scale(1.08);
+    }
+    .slot-pillar-wrap {
+      width: 100%;
+      flex: 1;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .slot-pillar {
+      width: 72%;
+      max-width: 36px;
+      height: 0;
+      border-radius: 12px 12px 6px 6px;
+      transition: height 0.9s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, filter 0.25s ease;
+    }
+    .slide.is-active .slot-pillar {
+      height: var(--slot-h);
+    }
+    .slot-col.active .slot-pillar {
+      box-shadow: 0 6px 16px rgba(185, 107, 51, 0.36);
+      filter: brightness(1.06);
+    }
+    .slot-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-top: 7px;
+      white-space: nowrap;
+    }
+    .slot-pct {
+      font-size: 10px;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .slot-detail {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 13px;
+      background: #F6ECDD;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px 10px;
+      font-size: 12px;
+    }
+    .slot-detail strong { color: var(--caramel); }
+
+    /* ===================== SLIDE 6: MEMBERS & AUNTIE ZHANG ===================== */
+    .member-card {
+      background: rgba(255, 251, 245, 0.88);
+      border: 1px solid rgba(185, 107, 51, 0.16);
+      border-radius: 22px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      box-shadow: 0 10px 26px rgba(75, 51, 37, 0.06);
+    }
+    .donut-wrap {
+      width: 106px;
+      height: 106px;
+      flex-shrink: 0;
+      position: relative;
+    }
+    .donut-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    .donut-center b {
+      font-size: 20px;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      line-height: 1.1;
+    }
+    .donut-center span {
+      font-size: 10px;
+      color: var(--ink-muted);
+    }
+    .donut-ring {
+      transition: stroke-dashoffset 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .member-stats {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .member-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+    }
+    .member-tag {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--ink-muted);
+    }
+    .member-tag i {
+      width: 9px;
+      height: 9px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+    .member-row strong {
+      font-size: 16px;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .vip-card {
+      background: linear-gradient(145deg, #2D1F17, #1E1510);
+      color: var(--cream);
+      border-radius: 22px;
+      padding: 16px 18px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 14px 30px rgba(42, 29, 21, 0.18);
+    }
+    .vip-card::after {
+      content: "301";
+      position: absolute;
+      right: -8px;
+      bottom: -22px;
+      font-size: 86px;
+      font-weight: 800;
+      color: rgba(230, 179, 75, 0.08);
+      pointer-events: none;
+      line-height: 1;
+    }
+    .vip-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+      background: rgba(230, 179, 75, 0.16);
+      padding: 3px 9px;
+      border-radius: 99px;
+      margin-bottom: 8px;
+    }
+    .vip-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .vip-name {
+      font-family: var(--serif);
+      font-size: 26px;
+      font-weight: 700;
+    }
+    .vip-days {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--gold);
+      font-variant-numeric: tabular-nums;
+    }
+    .vip-days small {
+      font-size: 13px;
+      font-weight: 500;
+      color: rgba(250, 244, 234, 0.78);
+    }
+    .vip-meter-track {
+      height: 8px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+    .vip-meter-fill {
+      height: 100%;
+      width: 0;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--caramel), var(--gold));
+      transition: width 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0.25s;
+    }
+    .slide.is-active .vip-meter-fill {
+      width: 86.5%;
+    }
+    .vip-sub {
+      font-size: 12px;
+      color: rgba(250, 244, 234, 0.74);
+      line-height: 1.55;
+    }
+
+    /* ===================== SLIDE 7: BUSIEST & LATEST ===================== */
+    .record-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      margin: 10px 0;
+    }
+    .record-card {
+      background: rgba(255, 248, 238, 0.06);
+      border: 1px solid rgba(230, 179, 75, 0.22);
+      border-radius: 20px;
+      padding: 15px 16px;
+      position: relative;
+      overflow: hidden;
+    }
+    .record-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .record-tag {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--gold);
+      background: rgba(230, 179, 75, 0.14);
+      padding: 3px 9px;
+      border-radius: 99px;
+    }
+    .record-date {
+      font-size: 13px;
+      font-weight: 600;
+      color: rgba(250, 244, 234, 0.85);
+    }
+    .record-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .record-val {
+      font-size: clamp(34px, 9.2vw, 42px);
+      color: var(--cream);
+    }
+    .compare-bars {
+      flex: 1;
+      max-width: 170px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 11px;
+      color: rgba(250, 244, 234, 0.72);
+    }
+    .cbar-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .cbar-track {
+      flex: 1;
+      height: 6px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+    }
+    .cbar-fill {
+      height: 100%;
+      border-radius: 99px;
+      width: 0;
+      transition: width 1s cubic-bezier(0.22, 1, 0.36, 1) 0.2s;
+    }
+    .slide.is-active .cbar-fill.avg { width: 42.7%; background: rgba(250, 244, 234, 0.45); }
+    .slide.is-active .cbar-fill.max { width: 100%; background: linear-gradient(90deg, var(--caramel), var(--gold)); }
+
+    .record-note {
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: rgba(250, 244, 234, 0.74);
+    }
+    .clock-svg {
+      width: 58px;
+      height: 58px;
+      flex-shrink: 0;
+    }
+
+    /* ===================== SLIDE 8: RAINY DAY COCOA ===================== */
+    .rain-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      opacity: 0.45;
+    }
+    .raindrop {
+      position: absolute;
+      top: -40px;
+      width: 1.5px;
+      height: 32px;
+      background: linear-gradient(180deg, transparent, rgba(168, 206, 232, 0.75));
+      border-radius: 2px;
+      animation: rainFall linear infinite;
+    }
+    @keyframes rainFall {
+      0% { transform: translateY(-40px) translateX(0); opacity: 0; }
+      15% { opacity: 1; }
+      85% { opacity: 0.85; }
+      100% { transform: translateY(900px) translateX(-28px); opacity: 0; }
+    }
+
+    .rain-hero {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .rain-big {
+      font-size: clamp(56px, 16vw, 72px);
+      color: #F3C57E;
+    }
+    .cocoa-compare {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(144, 180, 206, 0.22);
+      border-radius: 20px;
+      padding: 16px;
+      backdrop-filter: blur(4px);
+    }
+    .cc-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .cc-row:last-child { margin-bottom: 0; }
+    .cc-label {
+      width: 62px;
+      font-size: 12.5px;
+      color: rgba(238, 243, 247, 0.8);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .cc-track {
+      flex: 1;
+      height: 12px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.09);
+      overflow: hidden;
+    }
+    .cc-fill {
+      height: 100%;
+      width: 0;
+      border-radius: 99px;
+      transition: width 1s cubic-bezier(0.22, 1, 0.36, 1) 0.2s;
+    }
+    .slide.is-active .cc-fill.sunny {
+      width: 43.5%;
+      background: linear-gradient(90deg, #7A9BB5, #9AC0DB);
+    }
+    .slide.is-active .cc-fill.rainy {
+      width: 100%;
+      background: linear-gradient(90deg, #C77A3F, #F3C57E);
+    }
+    .cc-val {
+      width: 42px;
+      text-align: right;
+      font-size: 13px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: #F3C57E;
+    }
+    .cocoa-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      padding: 6px 12px;
+      border-radius: 99px;
+      background: rgba(243, 197, 126, 0.14);
+      color: #F3C57E;
+      font-size: 12px;
+      width: fit-content;
+    }
+
+    /* ===================== SLIDE 9: RECEIPT FINALE ===================== */
+    .receipt {
+      background: #FFFBF4;
+      color: var(--ink);
+      border-radius: 18px;
+      padding: 16px 18px;
+      position: relative;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.42);
+    }
+    .receipt-head {
+      text-align: center;
+      border-bottom: 1.5px dashed rgba(75, 51, 37, 0.22);
+      padding-bottom: 10px;
+      margin-bottom: 11px;
+    }
+    .receipt-title {
+      font-family: var(--serif);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+    }
+    .receipt-sub {
+      font-size: 11px;
+      color: var(--ink-muted);
+      margin-top: 3px;
+      letter-spacing: 0.08em;
+    }
+    .receipt-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px 14px;
+      margin-bottom: 11px;
+    }
+    .r-cell {
+      border-bottom: 1px solid rgba(75, 51, 37, 0.08);
+      padding-bottom: 6px;
+    }
+    .r-k {
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+    .r-v {
+      font-size: 15px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      margin-top: 2px;
+    }
+    .r-v.accent { color: var(--caramel); }
+
+    .receipt-foot {
+      border-top: 1.5px dashed rgba(75, 51, 37, 0.22);
+      padding-top: 10px;
+      text-align: center;
+      font-size: 12px;
+      line-height: 1.6;
+      color: var(--ink-muted);
+    }
+    .receipt-foot b {
+      color: var(--ink);
+      font-family: var(--serif);
+    }
+
+    .action-row {
+      display: grid;
+      grid-template-columns: 1fr 1.35fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .btn {
+      border: none;
+      border-radius: 14px;
+      padding: 13px 14px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.16s ease, opacity 0.2s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-ghost {
+      background: rgba(250, 244, 234, 0.12);
+      color: var(--cream);
+      border: 1px solid rgba(250, 244, 234, 0.22);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #D58742, #E8B553);
+      color: #1F140E;
+      box-shadow: 0 10px 24px rgba(221, 161, 94, 0.30);
+    }
+
+    /* Share Poster Modal */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 80;
+      background: rgba(12, 8, 6, 0.86);
+      backdrop-filter: blur(8px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-img {
+      max-height: 70%;
+      max-width: 92%;
+      border-radius: 16px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      border: 1px solid rgba(255, 244, 230, 0.18);
+    }
+    .modal-tip {
+      color: rgba(250, 244, 234, 0.82);
+      font-size: 12.5px;
+      margin: 12px 0 14px;
+      text-align: center;
+    }
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .reveal, .day-dot, .item-bar, .slot-pillar, .vip-meter-fill, .cbar-fill, .cc-fill {
+        transition: none !important;
+      }
+      .steam-path, .swipe-chevron, .raindrop {
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <main class="phone-frame" aria-label="2026 社区咖啡小店年度报告">
+      <!-- Top progress bar -->
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+      <!-- Header -->
+      <header class="top-bar is-dark" id="topBar">
+        <span>2026 · 社区咖啡小店</span>
+        <span class="page-counter" id="pageCounter">01 / 09</span>
+      </header>
+
+      <!-- Side navigation dots -->
+      <nav class="side-dots is-dark" id="sideDots" aria-label="页面导航"></nav>
+
+      <!-- Vertical snap deck -->
+      <div class="deck" id="deck">
+
+        <!-- ==================== SLIDE 1: COVER ==================== -->
+        <section class="slide theme-cover is-active" data-theme="dark">
+          <div></div>
+          <div class="cover-center">
+            <div class="cover-pill reveal d1">年度小店账本 · 2026</div>
+
+            <!-- Hand-crafted inline SVG coffee cup with animated steam -->
+            <svg class="cover-art reveal d2" viewBox="0 0 180 180" fill="none" aria-hidden="true">
+              <circle cx="90" cy="94" r="68" fill="rgba(230,179,75,0.08)" stroke="rgba(230,179,75,0.22)" stroke-dasharray="4 6" />
+              <!-- Steam -->
+              <path class="steam-path" d="M68 62 C64 50, 74 44, 70 30" stroke="#E6B34B" stroke-width="2.4" stroke-linecap="round" />
+              <path class="steam-path s2" d="M90 56 C86 42, 97 36, 92 20" stroke="#F7D794" stroke-width="2.6" stroke-linecap="round" />
+              <path class="steam-path s3" d="M112 62 C108 50, 118 44, 113 32" stroke="#E6B34B" stroke-width="2.4" stroke-linecap="round" />
+              <!-- Saucer -->
+              <ellipse cx="90" cy="138" rx="50" ry="10" fill="rgba(230,179,75,0.16)" stroke="#DDA15E" stroke-width="1.8" />
+              <!-- Cup body -->
+              <path d="M52 78 H124 L117 124 C115 133, 105 138, 88 138 C71 138, 61 133, 59 124 Z" fill="#2E2017" stroke="#E6B34B" stroke-width="2.2" stroke-linejoin="round" />
+              <!-- Coffee surface -->
+              <ellipse cx="88" cy="78" rx="36" ry="7.5" fill="#B96B33" stroke="#F5D38E" stroke-width="1.6" />
+              <!-- Latte heart -->
+              <path d="M88 81 C86 78, 81 77.5, 81 75 C81 73.5, 83.2 73, 85 74.5 L88 77 L91 74.5 C92.8 73, 95 73.5, 95 75 C95 77.5, 90 78, 88 81 Z" fill="#FFF3DF" />
+              <!-- Handle -->
+              <path d="M123 87 C138 87, 141 112, 120 116" stroke="#E6B34B" stroke-width="2.4" stroke-linecap="round" />
+              <!-- Little sparkle stars -->
+              <circle cx="38" cy="64" r="2.2" fill="#E6B34B" opacity="0.7" />
+              <circle cx="144" cy="56" r="1.8" fill="#F7D794" opacity="0.6" />
+              <circle cx="148" cy="128" r="2" fill="#DDA15E" opacity="0.55" />
+            </svg>
+
+            <div class="cover-year reveal d2">2026</div>
+            <h1 class="cover-title reveal d3">这一年，谢谢你<br />常来小店坐坐</h1>
+            <p class="story-copy reveal d4">
+              从年初第一杯热拿铁，到深秋飘香的桂花，再到盛夏凌晨的灯火——<br />
+              我们把这一年的点滴，都记在了这份年度报告里。
+            </p>
+          </div>
+          <div class="swipe-hint reveal d5">
+            <svg class="swipe-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 15l-6-6-6 6" />
+            </svg>
+            <span>向上滑动 · 翻开 2026</span>
+          </div>
+        </section>
+
+        <!-- ==================== SLIDE 2: 348 DAYS & 61,320 CUPS ==================== -->
+        <section class="slide theme-cream" data-theme="light">
+          <div>
+            <div class="kicker reveal d1">全年陪伴</div>
+            <h2 class="headline reveal d2">推开门，<br />小店的灯几乎每天都亮着</h2>
+          </div>
+
+          <div class="hero-pair reveal d3">
+            <div class="metric-card">
+              <div class="metric-label">全年营业</div>
+              <div class="big-num metric-val"><span class="countup" data-to="348">348</span><span class="unit">天</span></div>
+              <div class="metric-sub">2月春节歇业 7 天</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">共递出饮品</div>
+              <div class="big-num metric-val accent"><span class="countup" data-to="61320">61,320</span><span class="unit">杯</span></div>
+              <div class="metric-sub">平均每个营业日约 176 杯</div>
+            </div>
+          </div>
+
+          <div class="calendar-box reveal d4">
+            <div class="calendar-head">
+              <span>2026 年 365 天出勤图</span>
+              <div class="legend-row">
+                <span><i class="legend-dot" style="background:var(--caramel)"></i>营业 348 天</span>
+                <span><i class="legend-dot" style="background:#D9534F"></i>春节歇业 7 天</span>
+              </div>
+            </div>
+            <div class="dot-grid" id="yearDotGrid" aria-label="2026年营业天数分布图，共营业348天"></div>
+          </div>
+
+          <p class="story-copy reveal d5">
+            一年 365 天里，我们拉起卷帘门 <span class="highlight">348 次</span>。除了二月春节歇业 <span class="highlight">7 天</span>回家团圆，剩下的日子，只要你拐进这条街，总能闻见磨豆的香气。
+          </p>
+        </section>
+
+        <!-- ==================== SLIDE 3: MONTHLY REVENUE ==================== -->
+        <section class="slide theme-oat" data-theme="light">
+          <div>
+            <div class="kicker reveal d1">四季账本</div>
+            <h2 class="headline reveal d2">十二个月的起起伏伏，<br />在深秋到达最热闹的顶点</h2>
+            <div class="rev-header reveal d3">
+              <div>
+                <div style="font-size:12px;color:var(--ink-muted);margin-bottom:2px;">全年总营业额</div>
+                <div class="big-num rev-total">¥<span class="countup" data-to="756200">756,200</span></div>
+              </div>
+              <span class="peak-tag">11月全年最高 · ¥82,600</span>
+            </div>
+          </div>
+
+          <div class="chart-card reveal d4">
+            <div class="month-inspector" id="monthInspector">
+              <div>
+                <span class="inspector-month" id="inspMonth">11月</span>
+                <span class="inspector-note" id="inspNote">全年最高</span>
+              </div>
+              <span class="inspector-val" id="inspVal">¥82,600</span>
+            </div>
+
+            <div class="bar-chart-wrap">
+              <svg id="revenueSvg" viewBox="0 0 360 190" width="100%" height="100%" role="img" aria-label="1至12月营业额柱状图"></svg>
+            </div>
+            <div class="tap-tip">轻点任意月份柱子，查看当月营业额</div>
+          </div>
+
+          <p class="story-copy reveal d5">
+            二月因为春节歇业 7 天，营业额 <span class="highlight">¥39,600</span> 是全年最轻的一笔；九月<span class="highlight">桂花拿铁上新</span>后一路走高，十一月冲上了全年最高的 <span class="highlight">¥82,600</span>。
+          </p>
+        </section>
+
+        <!-- ==================== SLIDE 4: TOP 5 DRINKS ==================== -->
+        <section class="slide theme-roast" data-theme="dark">
+          <div>
+            <div class="kicker reveal d1">人气风味</div>
+            <h2 class="headline reveal d2">这一年，大家最常<br />带走的五种味道</h2>
+          </div>
+
+          <div class="item-list reveal d3">
+            <div class="item-row">
+              <div class="item-top">
+                <div class="item-name-wrap">
+                  <span class="item-rank">01</span>
+                  <span class="item-name">拿铁</span>
+                </div>
+                <div class="item-count"><span class="countup" data-to="15400">15,400</span><small>杯</small></div>
+              </div>
+              <div class="item-track"><div class="item-bar" style="--target-w:100%"></div></div>
+            </div>
+
+            <div class="item-row">
+              <div class="item-top">
+                <div class="item-name-wrap">
+                  <span class="item-rank">02</span>
+                  <span class="item-name">美式</span>
+                </div>
+                <div class="item-count"><span class="countup" data-to="11800">11,800</span><small>杯</small></div>
+              </div>
+              <div class="item-track"><div class="item-bar" style="--target-w:76.6%"></div></div>
+            </div>
+
+            <div class="item-row is-osmanthus">
+              <div class="item-top">
+                <div class="item-name-wrap">
+                  <span class="item-rank">03</span>
+                  <span class="item-name">桂花拿铁</span>
+                  <span class="item-badge">秋季限定 9–11 月</span>
+                </div>
+                <div class="item-count"><span class="countup" data-to="7200">7,200</span><small>杯</small></div>
+              </div>
+              <div class="item-track"><div class="item-bar" style="--target-w:46.8%"></div></div>
+            </div>
+
+            <div class="item-row">
+              <div class="item-top">
+                <div class="item-name-wrap">
+                  <span class="item-rank">04</span>
+                  <span class="item-name">手冲</span>
+                </div>
+                <div class="item-count"><span class="countup" data-to="3900">3,900</span><small>杯</small></div>
+              </div>
+              <div class="item-track"><div class="item-bar" style="--target-w:25.3%"></div></div>
+            </div>
+
+            <div class="item-row">
+              <div class="item-top">
+                <div class="item-name-wrap">
+                  <span class="item-rank">05</span>
+                  <span class="item-name">热可可</span>
+                </div>
+                <div class="item-count"><span class="countup" data-to="3100">3,100</span><small>杯</small></div>
+              </div>
+              <div class="item-track"><div class="item-bar" style="--target-w:20.1%"></div></div>
+            </div>
+          </div>
+
+          <p class="story-copy reveal d4">
+            <span class="highlight">拿铁（15,400 杯）</span>和<span class="highlight">美式（11,800 杯）</span>是大家最安心的日常。最惊喜的是<span class="highlight">桂花拿铁</span>——只在 9–11 月出现三个月，就卖出了 <span class="highlight">7,200 杯</span>，把整个社区的秋天都酿甜了。
+          </p>
+        </section>
+
+        <!-- ==================== SLIDE 5: TIME SLOTS ==================== -->
+        <section class="slide theme-dusk" data-theme="light">
+          <div>
+            <div class="kicker reveal d1">一日节奏</div>
+            <h2 class="headline reveal d2">从早七点到晚九点，<br />咖啡机跟着街区一起呼吸</h2>
+          </div>
+
+          <div class="slot-stage reveal d3">
+            <div class="slot-grid" id="slotGrid">
+              <div class="slot-col" data-idx="0">
+                <div class="slot-num">14,200</div>
+                <div class="slot-pillar-wrap">
+                  <div class="slot-pillar" style="--slot-h:84.5%;background:linear-gradient(180deg,#E8B56A,#D48B44);"></div>
+                </div>
+                <div class="slot-label">7-9点</div>
+                <div class="slot-pct">23.2%</div>
+              </div>
+              <div class="slot-col active" data-idx="1">
+                <div class="slot-num">16,800</div>
+                <div class="slot-pillar-wrap">
+                  <div class="slot-pillar" style="--slot-h:100%;background:linear-gradient(180deg,#D67934,#A65221);"></div>
+                </div>
+                <div class="slot-label">9-12点</div>
+                <div class="slot-pct">27.4%</div>
+              </div>
+              <div class="slot-col" data-idx="2">
+                <div class="slot-num">9,800</div>
+                <div class="slot-pillar-wrap">
+                  <div class="slot-pillar" style="--slot-h:58.3%;background:linear-gradient(180deg,#DFB273,#C58F52);"></div>
+                </div>
+                <div class="slot-label">12-14点</div>
+                <div class="slot-pct">16.0%</div>
+              </div>
+              <div class="slot-col" data-idx="3">
+                <div class="slot-num">13,900</div>
+                <div class="slot-pillar-wrap">
+                  <div class="slot-pillar" style="--slot-h:82.7%;background:linear-gradient(180deg,#C97D42,#9A5328);"></div>
+                </div>
+                <div class="slot-label">14-18点</div>
+                <div class="slot-pct">22.7%</div>
+              </div>
+              <div class="slot-col" data-idx="4">
+                <div class="slot-num">6,620</div>
+                <div class="slot-pillar-wrap">
+                  <div class="slot-pillar" style="--slot-h:39.4%;background:linear-gradient(180deg,#6E584B,#3F3029);"></div>
+                </div>
+                <div class="slot-label">18-21点</div>
+                <div class="slot-pct">10.8%</div>
+              </div>
+            </div>
+
+            <div class="slot-detail" id="slotDetail">
+              <span><strong id="slotTitle">9-12点 · 全天高峰</strong></span>
+              <span id="slotDesc">卖出 16,800 杯（占全年 27.4%）</span>
+            </div>
+          </div>
+
+          <p class="story-copy reveal d4">
+            <span class="highlight">9–12 点</span>是全天最忙的时段，一共递出 <span class="highlight">16,800 杯</span>；早起赶路的 <span class="highlight">7–9 点</span>也有 <span class="highlight">14,200 杯</span>匆匆拎走的提神。到了 <span class="highlight">18–21 点</span>，剩下的 <span class="highlight">6,620 杯</span>多半不赶时间，适合慢慢聊会儿天。
+          </p>
+        </section>
+
+        <!-- ==================== SLIDE 6: MEMBERS & AUNTIE ZHANG ==================== -->
+        <section class="slide theme-cream" data-theme="light">
+          <div>
+            <div class="kicker reveal d1">熟人江湖</div>
+            <h2 class="headline reveal d2">小店最值钱的资产，<br />是推门就笑的熟面孔</h2>
+          </div>
+
+          <div class="member-card reveal d3">
+            <div class="donut-wrap">
+              <svg viewBox="0 0 110 110" width="106" height="106" aria-label="会员构成：总计2140人，今年新增860人">
+                <circle cx="55" cy="55" r="42" fill="none" stroke="#E7D8C3" stroke-width="12" />
+                <!-- Old members 1280/2140 = 59.8%, New 860/2140 = 40.2% -->
+                <!-- Circumference = 2 * pi * 42 = 263.89 -->
+                <circle class="donut-ring" id="donutNew" cx="55" cy="55" r="42" fill="none" stroke="#B96B33" stroke-width="12"
+                  stroke-linecap="round"
+                  stroke-dasharray="263.89"
+                  stroke-dashoffset="263.89"
+                  transform="rotate(-90 55 55)" />
+              </svg>
+              <div class="donut-center">
+                <b class="countup" data-to="2140">2,140</b>
+                <span>位会员</span>
+              </div>
+            </div>
+            <div class="member-stats">
+              <div class="member-row">
+                <span class="member-tag"><i style="background:#B96B33"></i>今年新增</span>
+                <strong><span class="countup" data-to="860">860</span> 人</strong>
+              </div>
+              <div class="member-row">
+                <span class="member-tag"><i style="background:#D9C2A3"></i>原有老客</span>
+                <strong>1,280 人</strong>
+              </div>
+              <div style="font-size:11.5px;color:var(--ink-muted);line-height:1.45;">
+                今年每 10 位会员里，就有 4 位是刚认识的新邻居。
+              </div>
+            </div>
+          </div>
+
+          <div class="vip-card reveal d4">
+            <div class="vip-badge">全年来得最勤的客人</div>
+            <div class="vip-top">
+              <div class="vip-name">张阿姨</div>
+              <div class="vip-days"><span class="countup" data-to="301">301</span> <small>天</small></div>
+            </div>
+            <div class="vip-meter-track">
+              <div class="vip-meter-fill"></div>
+            </div>
+            <div class="vip-sub">
+              全年营业 348 天，张阿姨来了整整 <strong style="color:var(--gold)">301 天</strong>（出勤率 86.5%）。有时候还没等她开口，我们就已经开始温杯了。
+            </div>
+          </div>
+
+          <p class="story-copy reveal d5">
+            谢谢 <span class="highlight">2,140 位</span>把小店当成日常一角的朋友，也特别谢谢<span class="highlight">张阿姨</span>，用 301 次推门，成了这里最温暖的日历。
+          </p>
+        </section>
+
+        <!-- ==================== SLIDE 7: BUSIEST DAY & LATEST NIGHT ==================== -->
+        <section class="slide theme-midnight" data-theme="dark">
+          <div>
+            <div class="kicker reveal d1">滚烫瞬间</div>
+            <h2 class="headline reveal d2">有两个日子，<br />店里的人怎么也忘不掉</h2>
+          </div>
+
+          <div class="record-stack">
+            <!-- Busiest Day -->
+            <div class="record-card reveal d3">
+              <div class="record-head">
+                <span class="record-tag">全年最忙的一天</span>
+                <span class="record-date">11月8日</span>
+              </div>
+              <div class="record-main">
+                <div class="big-num record-val"><span class="countup" data-to="412">412</span><span class="unit">杯</span></div>
+                <div class="compare-bars">
+                  <div class="cbar-row">
+                    <span style="width:42px;">日均</span>
+                    <div class="cbar-track"><div class="cbar-fill avg"></div></div>
+                    <span>176</span>
+                  </div>
+                  <div class="cbar-row">
+                    <span style="width:42px;color:var(--gold);font-weight:700;">11.8</span>
+                    <div class="cbar-track"><div class="cbar-fill max"></div></div>
+                    <span style="color:var(--gold);font-weight:700;">412</span>
+                  </div>
+                </div>
+              </div>
+              <div class="record-note">
+                单日出杯超过平常日均的两倍多。那天手腕一直没停，却听见满屋子熟悉的笑声，忙得特别踏实。
+              </div>
+            </div>
+
+            <!-- Latest Closing -->
+            <div class="record-card reveal d4">
+              <div class="record-head">
+                <span class="record-tag">全年最晚打烊</span>
+                <span class="record-date">7月19日 · 世界杯决赛夜</span>
+              </div>
+              <div class="record-main">
+                <div class="big-num record-val">0:40<span class="unit">凌晨</span></div>
+                <svg class="clock-svg" viewBox="0 0 64 64" fill="none" aria-label="时钟指向凌晨0点40分">
+                  <circle cx="32" cy="32" r="28" fill="rgba(230,179,75,0.08)" stroke="#E6B34B" stroke-width="2" />
+                  <circle cx="32" cy="8" r="1.6" fill="#E6B34B" />
+                  <circle cx="56" cy="32" r="1.6" fill="#E6B34B" />
+                  <circle cx="32" cy="56" r="1.6" fill="#E6B34B" />
+                  <circle cx="8" cy="32" r="1.6" fill="#E6B34B" />
+                  <!-- Hour hand near 12:40 (~20deg) -->
+                  <line x1="32" y1="32" x2="36.5" y2="18.5" stroke="#FFF4E2" stroke-width="2.6" stroke-linecap="round" />
+                  <!-- Minute hand at 40min (240deg -> 8 o'clock) -->
+                  <line x1="32" y1="32" x2="17.5" y2="40.5" stroke="#E6B34B" stroke-width="2.2" stroke-linecap="round" />
+                  <circle cx="32" cy="32" r="3" fill="#E6B34B" />
+                </svg>
+              </div>
+              <div class="record-note">
+                平常 21 点就安静下来的小店，那天留着灯陪大家看完了世界杯决赛。凌晨 0:40 锁门时，整条街都睡了，店里还留着欢呼的余温。
+              </div>
+            </div>
+          </div>
+
+          <p class="story-copy reveal d5">
+            白天的热火朝天和深夜的并肩欢呼，拼出了小店最难忘的 <span class="highlight">2026</span>。
+          </p>
+        </section>
+
+        <!-- ==================== SLIDE 8: RAINY DAY HOT COCOA ==================== -->
+        <section class="slide theme-rain" data-theme="dark">
+          <!-- Animated CSS rain -->
+          <div class="rain-layer" id="rainLayer" aria-hidden="true"></div>
+
+          <div style="position:relative;z-index:2;">
+            <div class="kicker reveal d1">雨天暗号</div>
+            <h2 class="headline reveal d2">一听见雨点敲打雨棚，<br />就知道该多备一锅热牛奶了</h2>
+          </div>
+
+          <div class="rain-hero">
+            <div class="reveal d3">
+              <div style="font-size:13px;color:rgba(238,243,247,0.72);margin-bottom:4px;">下雨天卖得最多 · 热可可</div>
+              <div class="big-num rain-big">2.3<span class="unit">倍</span></div>
+              <div class="cocoa-pill">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <path d="M18 8h1a4 4 0 0 1 0 8h-1" />
+                  <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z" />
+                </svg>
+                <span>全年共卖出 3,100 杯热可可</span>
+              </div>
+            </div>
+
+            <div class="cocoa-compare reveal d4">
+              <div style="font-size:12px;color:rgba(238,243,247,0.7);margin-bottom:12px;">热可可日销量对比（晴天 vs 雨天）</div>
+              <div class="cc-row">
+                <div class="cc-label">晴天</div>
+                <div class="cc-track"><div class="cc-fill sunny"></div></div>
+                <div class="cc-val" style="color:#9AC0DB">1.0×</div>
+              </div>
+              <div class="cc-row">
+                <div class="cc-label">下雨天</div>
+                <div class="cc-track"><div class="cc-fill rainy"></div></div>
+                <div class="cc-val">2.3×</div>
+              </div>
+            </div>
+          </div>
+
+          <p class="story-copy reveal d5" style="position:relative;z-index:2;">
+            下雨天，热可可的销量是晴天的 <span class="highlight">2.3 倍</span>。收起湿漉漉的雨伞推门进来的人，有时不需要提神的咖啡因，只需要手心里一点甜暖。
+          </p>
+        </section>
+
+        <!-- ==================== SLIDE 9: FINALE RECEIPT & SHARE ==================== -->
+        <section class="slide theme-finale" data-theme="dark">
+          <div>
+            <div class="kicker reveal d1">2026 年度票根</div>
+            <h2 class="headline reveal d2">把这一年的温热，<br />折进一张小店纪念单</h2>
+          </div>
+
+          <div class="receipt reveal d3">
+            <div class="receipt-head">
+              <div class="receipt-title">社区咖啡小店 · 2026</div>
+              <div class="receipt-sub">ANNUAL MEMORY RECEIPT · NO. 2026</div>
+            </div>
+            <div class="receipt-grid">
+              <div class="r-cell">
+                <div class="r-k">全年营业</div>
+                <div class="r-v">348 天</div>
+              </div>
+              <div class="r-cell">
+                <div class="r-k">共卖出饮品</div>
+                <div class="r-v accent">61,320 杯</div>
+              </div>
+              <div class="r-cell">
+                <div class="r-k">全年营业额</div>
+                <div class="r-v">¥756,200</div>
+              </div>
+              <div class="r-cell">
+                <div class="r-k">全年最高月</div>
+                <div class="r-v">11月 ¥82,600</div>
+              </div>
+              <div class="r-cell">
+                <div class="r-k">年度销冠</div>
+                <div class="r-v">拿铁 15,400 杯</div>
+              </div>
+              <div class="r-cell">
+                <div class="r-k">最忙的一天</div>
+                <div class="r-v">11月8日 · 412 杯</div>
+              </div>
+              <div class="r-cell">
+                <div class="r-k">会员总数</div>
+                <div class="r-v">2,140 人（+860）</div>
+              </div>
+              <div class="r-cell">
+                <div class="r-k">头号熟客</div>
+                <div class="r-v accent">张阿姨 · 301 天</div>
+              </div>
+            </div>
+            <div class="receipt-foot">
+              最晚打烊：7月19日 凌晨 0:40（世界杯决赛夜）<br />
+              <b>谢谢 2026 推开这扇门的每一个你 · 2027 街角见</b>
+            </div>
+          </div>
+
+          <div class="action-row reveal d4">
+            <button class="btn btn-ghost" id="replayBtn" type="button">重温这一年</button>
+            <button class="btn btn-primary" id="shareBtn" type="button">生成朋友圈分享图</button>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- Share Poster Preview Modal -->
+      <div class="modal-backdrop" id="shareModal" role="dialog" aria-modal="true" aria-label="朋友圈分享图预览">
+        <img id="posterPreview" class="modal-img" alt="2026 社区咖啡小店年度报告分享图" />
+        <div class="modal-tip">长按图片保存，或点击下方按钮下载发朋友圈</div>
+        <div class="modal-actions">
+          <button class="btn btn-ghost" id="closeModalBtn" type="button">返回报告</button>
+          <a class="btn btn-primary" id="downloadPosterLink" download="2026社区咖啡小店年度报告.png" style="text-decoration:none;">保存分享图</a>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      /* ================= VERIFIED CSV DATA ================= */
+      const MONTHLY_REVENUE = [
+        { month: '1月', value: 48200, note: '' },
+        { month: '2月', value: 39600, note: '春节歇业 7 天' },
+        { month: '3月', value: 52800, note: '' },
+        { month: '4月', value: 56100, note: '' },
+        { month: '5月', value: 61500, note: '' },
+        { month: '6月', value: 58900, note: '' },
+        { month: '7月', value: 66300, note: '' },
+        { month: '8月', value: 64700, note: '' },
+        { month: '9月', value: 71200, note: '桂花拿铁上新' },
+        { month: '10月', value: 78400, note: '' },
+        { month: '11月', value: 82600, note: '全年最高' },
+        { month: '12月', value: 75900, note: '' }
+      ];
+
+      const TIME_SLOTS = [
+        { label: '7-9点', cups: 14200, pct: '23.2%', tag: '清晨唤醒', copy: '卖出 14,200 杯（占全年 23.2%）' },
+        { label: '9-12点', cups: 16800, pct: '27.4%', tag: '全天高峰', copy: '卖出 16,800 杯（占全年 27.4%）' },
+        { label: '12-14点', cups: 9800, pct: '16.0%', tag: '午后小憩', copy: '卖出 9,800 杯（占全年 16.0%）' },
+        { label: '14-18点', cups: 13900, pct: '22.7%', tag: '下午茶时光', copy: '卖出 13,900 杯（占全年 22.7%）' },
+        { label: '18-21点', cups: 6620, pct: '10.8%', tag: '傍晚慢聊', copy: '卖出 6,620 杯（占全年 10.8%）' }
+      ];
+
+      const deck = document.getElementById('deck');
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const progressFill = document.getElementById('progressFill');
+      const topBar = document.getElementById('topBar');
+      const pageCounter = document.getElementById('pageCounter');
+      const sideDots = document.getElementById('sideDots');
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      /* ================= BUILD SIDE DOTS ================= */
+      const dotButtons = slides.map((_, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'side-dot' + (i === 0 ? ' active' : '');
+        btn.type = 'button';
+        btn.setAttribute('aria-label', '第 ' + (i + 1) + ' 页');
+        btn.addEventListener('click', () => {
+          slides[i].scrollIntoView({ behavior: 'smooth' });
+        });
+        sideDots.appendChild(btn);
+        return btn;
+      });
+
+      /* ================= BUILD 365-DAY GRID (Slide 2) ================= */
+      const yearDotGrid = document.getElementById('yearDotGrid');
+      // 365 dots: 348 open days, 7 CNY closed days in Feb (indices 47..53), 10 other rest days spaced evenly
+      const otherRestIdx = new Set([95, 130, 165, 200, 235, 270, 295, 320, 342, 360]);
+      for (let i = 0; i < 365; i++) {
+        const d = document.createElement('span');
+        let cls = 'day-dot';
+        if (i >= 47 && i < 54) cls += ' cny';
+        else if (otherRestIdx.has(i)) cls += ' rest';
+        d.className = cls;
+        d.style.transitionDelay = ((i % 25) * 14 + Math.floor(i / 25) * 16) + 'ms';
+        yearDotGrid.appendChild(d);
+      }
+
+      /* ================= BUILD MONTHLY REVENUE SVG CHART (Slide 3) ================= */
+      const revenueSvg = document.getElementById('revenueSvg');
+      const inspMonth = document.getElementById('inspMonth');
+      const inspNote = document.getElementById('inspNote');
+      const inspVal = document.getElementById('inspVal');
+      let selectedMonthIdx = 10; // Default: 11月 (全年最高)
+
+      function formatNumber(n) {
+        return n.toLocaleString('zh-CN');
+      }
+
+      function buildRevenueChart() {
+        const NS = 'http://www.w3.org/2000/svg';
+        const W = 360, H = 190;
+        const padL = 12, padR = 12, padT = 26, padB = 26;
+        const chartW = W - padL - padR;
+        const chartH = H - padT - padB;
+        const maxVal = 90000;
+        const step = chartW / 12;
+        const barW = 16;
+
+        revenueSvg.innerHTML = '';
+
+        // Subtle horizontal guide lines (40k, 60k, 80k)
+        [40000, 60000, 80000].forEach(val => {
+          const y = padT + chartH - (val / maxVal) * chartH;
+          const line = document.createElementNS(NS, 'line');
+          line.setAttribute('x1', padL);
+          line.setAttribute('x2', W - padR);
+          line.setAttribute('y1', y);
+          line.setAttribute('y2', y);
+          line.setAttribute('stroke', 'rgba(117,94,78,0.14)');
+          line.setAttribute('stroke-dasharray', '3 3');
+          revenueSvg.appendChild(line);
+        });
+
+        // Trend polyline
+        const points = MONTHLY_REVENUE.map((m, i) => {
+          const cx = padL + i * step + step / 2;
+          const cy = padT + chartH - (m.value / maxVal) * chartH;
+          return cx.toFixed(1) + ',' + cy.toFixed(1);
+        }).join(' ');
+
+        const poly = document.createElementNS(NS, 'polyline');
+        poly.setAttribute('points', points);
+        poly.setAttribute('fill', 'none');
+        poly.setAttribute('stroke', 'rgba(185,107,51,0.45)');
+        poly.setAttribute('stroke-width', '1.8');
+        poly.setAttribute('stroke-linecap', 'round');
+        poly.setAttribute('stroke-linejoin', 'round');
+        revenueSvg.appendChild(poly);
+
+        // Bars + labels
+        MONTHLY_REVENUE.forEach((m, i) => {
+          const g = document.createElementNS(NS, 'g');
+          g.style.cursor = 'pointer';
+          const cx = padL + i * step + step / 2;
+          const h = (m.value / maxVal) * chartH;
+          const y = padT + chartH - h;
+
+          // Invisible wider touch target
+          const hit = document.createElementNS(NS, 'rect');
+          hit.setAttribute('x', padL + i * step);
+          hit.setAttribute('y', padT - 12);
+          hit.setAttribute('width', step);
+          hit.setAttribute('height', chartH + 34);
+          hit.setAttribute('fill', 'transparent');
+          g.appendChild(hit);
+
+          // Actual bar
+          const rect = document.createElementNS(NS, 'rect');
+          rect.setAttribute('class', 'bar-rect');
+          rect.setAttribute('x', cx - barW / 2);
+          rect.setAttribute('y', y);
+          rect.setAttribute('width', barW);
+          rect.setAttribute('height', h);
+          rect.setAttribute('rx', 5);
+          rect.dataset.idx = i;
+          rect.style.setProperty('--bar-delay', (i * 35) + 'ms');
+          rect.setAttribute('fill', i === selectedMonthIdx ? '#B96B33' : (m.note ? '#DDA15E' : '#DFC8AD'));
+          g.appendChild(rect);
+
+          // Milestone dot for special months (2月, 9月, 11月)
+          if (m.note) {
+            const dot = document.createElementNS(NS, 'circle');
+            dot.setAttribute('cx', cx);
+            dot.setAttribute('cy', y - 7);
+            dot.setAttribute('r', i === 10 ? 3.5 : 2.6);
+            dot.setAttribute('fill', i === 1 ? '#D9534F' : '#B96B33');
+            g.appendChild(dot);
+          }
+
+          // Top tiny label for peak & low
+          if (i === 10 || i === 1 || i === 8) {
+            const tag = document.createElementNS(NS, 'text');
+            tag.setAttribute('x', cx);
+            tag.setAttribute('y', y - 13);
+            tag.setAttribute('text-anchor', 'middle');
+            tag.setAttribute('font-size', '9.5');
+            tag.setAttribute('font-weight', '700');
+            tag.setAttribute('fill', i === 1 ? '#C04844' : '#A65423');
+            tag.textContent = i === 10 ? '最高' : (i === 8 ? '桂花' : '春节');
+            g.appendChild(tag);
+          }
+
+          // Month axis label
+          const label = document.createElementNS(NS, 'text');
+          label.setAttribute('x', cx);
+          label.setAttribute('y', H - 8);
+          label.setAttribute('text-anchor', 'middle');
+          label.setAttribute('font-size', '10.5');
+          label.setAttribute('font-weight', i === selectedMonthIdx ? '700' : '500');
+          label.setAttribute('fill', i === selectedMonthIdx ? '#B96B33' : '#755E4E');
+          label.classList.add('month-axis-lbl');
+          label.dataset.idx = i;
+          label.textContent = (i + 1) + '月';
+          g.appendChild(label);
+
+          g.addEventListener('click', () => selectMonth(i));
+          revenueSvg.appendChild(g);
+        });
+      }
+
+      function selectMonth(idx) {
+        selectedMonthIdx = idx;
+        const m = MONTHLY_REVENUE[idx];
+        inspMonth.textContent = m.month;
+        inspNote.textContent = m.note ? '· ' + m.note : '';
+        inspVal.textContent = '¥' + formatNumber(m.value);
+
+        revenueSvg.querySelectorAll('.bar-rect').forEach((r) => {
+          const i = Number(r.dataset.idx);
+          const hasNote = Boolean(MONTHLY_REVENUE[i].note);
+          r.setAttribute('fill', i === idx ? '#B96B33' : (hasNote ? '#DDA15E' : '#DFC8AD'));
+        });
+        revenueSvg.querySelectorAll('.month-axis-lbl').forEach((t) => {
+          const i = Number(t.dataset.idx);
+          t.setAttribute('font-weight', i === idx ? '700' : '500');
+          t.setAttribute('fill', i === idx ? '#B96B33' : '#755E4E');
+        });
+      }
+
+      buildRevenueChart();
+      selectMonth(10);
+
+      /* ================= TIME SLOT INTERACTION (Slide 5) ================= */
+      const slotCols = Array.from(document.querySelectorAll('.slot-col'));
+      const slotTitle = document.getElementById('slotTitle');
+      const slotDesc = document.getElementById('slotDesc');
+
+      slotCols.forEach((col) => {
+        col.addEventListener('click', () => {
+          const idx = Number(col.dataset.idx);
+          const item = TIME_SLOTS[idx];
+          slotCols.forEach(c => c.classList.remove('active'));
+          col.classList.add('active');
+          slotTitle.textContent = item.label + ' · ' + item.tag;
+          slotDesc.textContent = item.copy;
+        });
+      });
+
+      /* ================= RAIN PARTICLES (Slide 8) ================= */
+      const rainLayer = document.getElementById('rainLayer');
+      for (let i = 0; i < 24; i++) {
+        const drop = document.createElement('span');
+        drop.className = 'raindrop';
+        drop.style.left = ((i * 4.3 + (i % 3) * 1.9) % 100) + '%';
+        drop.style.height = (22 + (i % 4) * 10) + 'px';
+        drop.style.animationDuration = (1.1 + (i % 5) * 0.28) + 's';
+        drop.style.animationDelay = ((i * 0.17) % 1.8) + 's';
+        rainLayer.appendChild(drop);
+      }
+
+      /* ================= COUNT-UP ANIMATION ================= */
+      function animateCountUp(el) {
+        const target = Number(el.dataset.to);
+        if (reducedMotion || isNaN(target)) {
+          el.textContent = formatNumber(target);
+          return;
+        }
+        const duration = 950;
+        const start = performance.now();
+        function frame(now) {
+          const p = Math.min((now - start) / duration, 1);
+          const eased = 1 - Math.pow(1 - p, 3);
+          const val = Math.round(target * eased);
+          el.textContent = formatNumber(val);
+          if (p < 1) requestAnimationFrame(frame);
+          else el.textContent = formatNumber(target);
+        }
+        requestAnimationFrame(frame);
+      }
+
+      /* ================= SLIDE OBSERVER ================= */
+      const animatedSlides = new Set();
+      let currentSlideIndex = 0;
+
+      function activateSlide(index) {
+        currentSlideIndex = index;
+        const slide = slides[index];
+        const isDark = slide.dataset.theme === 'dark';
+
+        topBar.classList.toggle('is-dark', isDark);
+        topBar.classList.toggle('is-light', !isDark);
+        sideDots.classList.toggle('is-dark', isDark);
+
+        pageCounter.textContent = '0' + (index + 1) + ' / 0' + slides.length;
+        progressFill.style.width = (((index + 1) / slides.length) * 100).toFixed(2) + '%';
+
+        dotButtons.forEach((b, i) => b.classList.toggle('active', i === index));
+        slides.forEach((s, i) => {
+          if (i === index) s.classList.add('is-active');
+        });
+
+        // Trigger count-ups and SVG donut once per slide visit
+        if (!animatedSlides.has(index)) {
+          animatedSlides.add(index);
+          slide.querySelectorAll('.countup').forEach(animateCountUp);
+
+          if (index === 5) {
+            // Donut ring: 860 / 2140 = 40.187%, circumference = 263.89
+            const donutNew = document.getElementById('donutNew');
+            if (donutNew) {
+              requestAnimationFrame(() => {
+                donutNew.style.strokeDashoffset = (263.89 * (1 - 860 / 2140)).toFixed(2);
+              });
+            }
+          }
+        }
+      }
+
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.55) {
+            const idx = slides.indexOf(entry.target);
+            if (idx !== -1) activateSlide(idx);
+          }
+        });
+      }, { root: deck, threshold: [0.55, 0.75] });
+
+      slides.forEach(s => observer.observe(s));
+      activateSlide(0);
+
+      /* ================= KEYBOARD SUPPORT ================= */
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ') {
+          if (currentSlideIndex < slides.length - 1) {
+            e.preventDefault();
+            slides[currentSlideIndex + 1].scrollIntoView({ behavior: 'smooth' });
+          }
+        } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
+          if (currentSlideIndex > 0) {
+            e.preventDefault();
+            slides[currentSlideIndex - 1].scrollIntoView({ behavior: 'smooth' });
+          }
+        }
+      });
+
+      /* ================= REPLAY BUTTON ================= */
+      document.getElementById('replayBtn').addEventListener('click', () => {
+        slides[0].scrollIntoView({ behavior: 'smooth' });
+      });
+
+      /* ================= NATIVE CANVAS POSTER GENERATOR (ZERO EXTERNAL LIBS) ================= */
+      const shareBtn = document.getElementById('shareBtn');
+      const shareModal = document.getElementById('shareModal');
+      const closeModalBtn = document.getElementById('closeModalBtn');
+      const posterPreview = document.getElementById('posterPreview');
+      const downloadPosterLink = document.getElementById('downloadPosterLink');
+
+      function drawRoundedRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+
+      function generateSharePoster() {
+        const W = 1080, H = 1920;
+        const canvas = document.createElement('canvas');
+        canvas.width = W;
+        canvas.height = H;
+        const ctx = canvas.getContext('2d');
+
+        // Background gradient
+        const bg = ctx.createLinearGradient(0, 0, W, H);
+        bg.addColorStop(0, '#261A13');
+        bg.addColorStop(1, '#140E0A');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+
+        // Warm ambient glow
+        const glow = ctx.createRadialGradient(840, 260, 20, 840, 260, 520);
+        glow.addColorStop(0, 'rgba(230, 179, 75, 0.24)');
+        glow.addColorStop(1, 'rgba(230, 179, 75, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, W, H);
+
+        // Top pill
+        ctx.fillStyle = 'rgba(230, 179, 75, 0.16)';
+        drawRoundedRect(ctx, 84, 108, 360, 56, 28);
+        ctx.fill();
+        ctx.fillStyle = '#E6B34B';
+        ctx.font = '600 26px -apple-system, "PingFang SC", sans-serif';
+        ctx.fillText('2026 年度小店账本', 132, 145);
+
+        // Title
+        ctx.fillStyle = '#FAF4EA';
+        ctx.font = '700 76px "Songti SC", "STSong", Georgia, serif';
+        ctx.fillText('社区咖啡小店', 84, 262);
+        ctx.fillStyle = '#E6B34B';
+        ctx.font = '700 54px "Songti SC", "STSong", Georgia, serif';
+        ctx.fillText('这一年，谢谢你常来坐坐', 84, 340);
+
+        // Cream Receipt Card
+        ctx.fillStyle = '#FFFBF4';
+        drawRoundedRect(ctx, 76, 412, 928, 1248, 40);
+        ctx.fill();
+
+        // Card Header
+        ctx.fillStyle = '#2A1D15';
+        ctx.font = '700 42px "Songti SC", "STSong", Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('2026 · 年度纪念票根', W / 2, 496);
+        ctx.fillStyle = '#8C7462';
+        ctx.font = '500 24px -apple-system, "PingFang SC", sans-serif';
+        ctx.fillText('COMMUNITY COFFEE SHOP ANNUAL REPORT', W / 2, 540);
+
+        // Dashed divider
+        ctx.strokeStyle = 'rgba(75, 51, 37, 0.22)';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([12, 10]);
+        ctx.beginPath();
+        ctx.moveTo(132, 578);
+        ctx.lineTo(948, 578);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Big 2 metrics
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#755E4E';
+        ctx.font = '500 28px -apple-system, "PingFang SC", sans-serif';
+        ctx.fillText('全年营业天数', 136, 650);
+        ctx.fillText('全年共递出饮品', 556, 650);
+
+        ctx.fillStyle = '#2A1D15';
+        ctx.font = '800 84px -apple-system, "PingFang SC", sans-serif';
+        ctx.fillText('348 天', 136, 742);
+        ctx.fillStyle = '#B96B33';
+        ctx.fillText('61,320 杯', 556, 742);
+
+        // Mini bar chart of 12 months
+        ctx.fillStyle = '#755E4E';
+        ctx.font = '600 26px -apple-system, "PingFang SC", sans-serif';
+        ctx.fillText('全年营业额 ¥756,200（11月最高 ¥82,600）', 136, 828);
+
+        const chartX = 136, chartY = 860, chartW = 808, chartH = 190;
+        const maxRev = 88000;
+        MONTHLY_REVENUE.forEach((m, i) => {
+          const slot = chartW / 12;
+          const bw = 38;
+          const bh = (m.value / maxRev) * chartH;
+          const bx = chartX + i * slot + (slot - bw) / 2;
+          const by = chartY + chartH - bh;
+          ctx.fillStyle = i === 10 ? '#B96B33' : (m.note ? '#DDA15E' : '#E2CEB4');
+          drawRoundedRect(ctx, bx, by, bw, bh, 10);
+          ctx.fill();
+
+          ctx.fillStyle = i === 10 ? '#B96B33' : '#755E4E';
+          ctx.font = '600 22px -apple-system, "PingFang SC", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText((i + 1) + '月', bx + bw / 2, chartY + chartH + 34);
+        });
+
+        // Divider
+        ctx.strokeStyle = 'rgba(75, 51, 37, 0.14)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(132, 1126);
+        ctx.lineTo(948, 1126);
+        ctx.stroke();
+
+        // Key Highlights Grid
+        const rows = [
+          ['年度销冠', '拿铁 · 15,400 杯', '秋季黑马', '桂花拿铁 · 7,200 杯'],
+          ['最忙时段', '9-12点 · 16,800 杯', '最忙一天', '11月8日 · 412 杯'],
+          ['会员总数', '2,140 人（新增 860）', '头号熟客', '张阿姨 · 全年 301 天'],
+          ['最晚打烊', '7月19日 凌晨 0:40', '雨天暗号', '热可可销量 2.3 倍']
+        ];
+
+        ctx.textAlign = 'left';
+        rows.forEach((r, idx) => {
+          const y = 1190 + idx * 102;
+          ctx.fillStyle = '#8C7462';
+          ctx.font = '500 24px -apple-system, "PingFang SC", sans-serif';
+          ctx.fillText(r[0], 136, y);
+          ctx.fillText(r[2], 560, y);
+
+          ctx.fillStyle = '#2A1D15';
+          ctx.font = '700 32px -apple-system, "PingFang SC", sans-serif';
+          ctx.fillText(r[1], 136, y + 42);
+          ctx.fillStyle = idx === 2 ? '#B96B33' : '#2A1D15';
+          ctx.fillText(r[3], 560, y + 42);
+        });
+
+        // Footer inside receipt
+        ctx.strokeStyle = 'rgba(75, 51, 37, 0.22)';
+        ctx.setLineDash([12, 10]);
+        ctx.beginPath();
+        ctx.moveTo(132, 1584);
+        ctx.lineTo(948, 1584);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#5C4435';
+        ctx.font = '700 30px "Songti SC", "STSong", Georgia, serif';
+        ctx.fillText('2027，第一杯依然热着，街角见', W / 2, 1632);
+
+        // Bottom caption
+        ctx.fillStyle = 'rgba(250, 244, 234, 0.65)';
+        ctx.font = '500 26px -apple-system, "PingFang SC", sans-serif';
+        ctx.fillText('社区咖啡小店 · 2026 年度经营报告', W / 2, 1780);
+
+        return canvas.toDataURL('image/png');
+      }
+
+      shareBtn.addEventListener('click', () => {
+        const dataUrl = generateSharePoster();
+        posterPreview.src = dataUrl;
+        downloadPosterLink.href = dataUrl;
+        shareModal.classList.add('open');
+      });
+
+      closeModalBtn.addEventListener('click', () => {
+        shareModal.classList.remove('open');
+      });
+
+      shareModal.addEventListener('click', (e) => {
+        if (e.target === shareModal) shareModal.classList.remove('open');
+      });
+    })();
+  </script>
+</body>
+</html>

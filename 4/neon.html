@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1080, initial-scale=1.0">
+<title>周末去杭州</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: 100%;
+    min-height: 100%;
+    background: #f6efe3;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  .poster {
+    position: relative;
+    width: 1080px;
+    height: 1440px;
+    background: #f6efe3;
+    overflow: hidden;
+    flex-shrink: 0;
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  .scene-svg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1080px;
+    height: 1440px;
+    display: block;
+    pointer-events: none;
+  }
+
+  /* Right-side vertical typography */
+  .hero-title {
+    position: absolute;
+    top: 67px;
+    left: 917px;
+    width: 108px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-family: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", SimSun, serif;
+    font-weight: 900;
+    font-size: 104px;
+    line-height: 110px;
+    color: #2b2a33;
+    user-select: none;
+  }
+
+  .hero-subtitle {
+    position: absolute;
+    top: 79px;
+    left: 853px;
+    width: 30px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-family: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", SimSun, serif;
+    font-weight: 500;
+    font-size: 28px;
+    line-height: 38px;
+    color: #5a4f4a;
+    user-select: none;
+  }
+
+  .hero-subtitle .dot {
+    height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 13px 0 11px 0;
+    font-size: 26px;
+  }
+
+  .stamp {
+    position: absolute;
+    left: 926px;
+    top: 640px;
+    width: 78px;
+    height: 78px;
+    background: #c8372d;
+    border-radius: 7px;
+    transform: rotate(-6.9deg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .stamp-inner {
+    width: 66px;
+    height: 66px;
+    border: 3px solid #f6c9b8;
+    border-radius: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: "Songti SC", "STSong", "Noto Serif CJK SC", SimSun, serif;
+    font-weight: 900;
+    font-size: 48px;
+    line-height: 1;
+    color: #ffffff;
+    padding-bottom: 2px;
+  }
+
+  /* Bottom content area */
+  .section-heading {
+    position: absolute;
+    top: 878px;
+    left: 64px;
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+
+  .section-heading h2 {
+    font-family: "Songti SC", "STSong", "Noto Serif CJK SC", SimSun, serif;
+    font-weight: 900;
+    font-size: 46px;
+    line-height: 54px;
+    color: #2b2a33;
+    letter-spacing: 0.5px;
+  }
+
+  .section-heading .sub {
+    font-family: "Songti SC", "STSong", "Noto Serif CJK SC", SimSun, serif;
+    font-weight: 500;
+    font-size: 27px;
+    line-height: 36px;
+    color: #7d7066;
+    letter-spacing: 0.7px;
+  }
+
+  /* Day badges */
+  .day-badge {
+    position: absolute;
+    left: 64px;
+    width: 109px;
+    height: 40px;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: #f6efe3;
+    padding-left: 2px;
+  }
+
+  .day-badge.day1 {
+    top: 946px;
+    background: #2b2a33;
+  }
+
+  .day-badge.day2 {
+    top: 1186px;
+    background: #c8372d;
+  }
+
+  /* Itinerary rows */
+  .stop-row {
+    position: absolute;
+    left: 140px;
+    height: 42px;
+    display: flex;
+    align-items: center;
+  }
+
+  .stop-time {
+    width: 78px;
+    font-size: 22px;
+    font-weight: 500;
+    color: #8a7d72;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.1px;
+    padding-top: 3px;
+  }
+
+  .stop-name {
+    font-size: 26.5px;
+    font-weight: 600;
+    color: #2b2a33;
+    letter-spacing: 0.1px;
+  }
+
+  .stop-note {
+    margin-left: 10px;
+    font-size: 20px;
+    font-weight: 400;
+    color: #8a7d72;
+    padding-top: 3px;
+  }
+
+  /* West Lake map card */
+  .map-card {
+    position: absolute;
+    left: 640px;
+    top: 880px;
+    width: 380px;
+    height: 330px;
+    background: #fffaf2;
+    border: 2px solid #e6dbc9;
+    border-radius: 26px;
+    box-shadow: 0 6px 18px rgba(70, 56, 40, 0.08);
+    overflow: hidden;
+  }
+
+  .map-card svg {
+    position: absolute;
+    top: -2px;
+    left: -2px;
+  }
+
+  .map-header {
+    position: absolute;
+    left: 22px;
+    top: 16px;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    z-index: 2;
+  }
+
+  .map-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: #2b2a33;
+  }
+
+  .map-area {
+    font-size: 16px;
+    font-weight: 400;
+    color: #8a7d72;
+  }
+
+  /* Info pills below map */
+  .pill {
+    position: absolute;
+    height: 50px;
+    border-radius: 17px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 23px;
+    font-weight: 600;
+  }
+
+  .pill-weather {
+    left: 640px;
+    top: 1232px;
+    width: 145px;
+    background: #fffaf2;
+    border: 2px solid #eadfce;
+    color: #2b2a33;
+    gap: 8px;
+    padding: 0 12px;
+    box-shadow: 0 2px 8px rgba(70, 56, 40, 0.05);
+  }
+
+  .pill-budget {
+    left: 797px;
+    top: 1232px;
+    width: 140px;
+    background: #fffaf2;
+    border: 2px solid #eadfce;
+    color: #2b2a33;
+    box-shadow: 0 2px 8px rgba(70, 56, 40, 0.05);
+  }
+
+  .pill-steps {
+    left: 640px;
+    top: 1294px;
+    width: 120px;
+    background: #2b2a33;
+    color: #ffd27a;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+  }
+
+  /* Footer bar */
+  .footer {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 1080px;
+    height: 64px;
+    background: #2b2a33;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 64px;
+  }
+
+  .footer-text {
+    font-size: 21px;
+    font-weight: 500;
+    letter-spacing: 4.55px;
+    color: #f6efe3;
+  }
+
+  .footer-dots {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .footer-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+  }
+</style>
+</head>
+<body>
+<div class="poster">
+  <!-- Full-canvas vector artwork SVG -->
+  <svg class="scene-svg" viewBox="0 0 1080 1440" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <!-- Sky gradient -->
+      <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="596" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#ffe8c8"/>
+        <stop offset="54%" stop-color="#fcd3b2"/>
+        <stop offset="100%" stop-color="#fbc29f"/>
+      </linearGradient>
+
+      <!-- Warm radial halo around the sun -->
+      <radialGradient id="sunHalo" cx="640" cy="330" r="190" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#fff7e6" stop-opacity="0.9"/>
+        <stop offset="48%" stop-color="#ffefd6" stop-opacity="0.58"/>
+        <stop offset="100%" stop-color="#ffe8c8" stop-opacity="0"/>
+      </radialGradient>
+
+      <!-- Lake water gradient fading smoothly into cream bottom -->
+      <linearGradient id="waterGrad" x1="0" y1="596" x2="0" y2="862" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#8fbfcf"/>
+        <stop offset="72.9%" stop-color="#6096ae"/>
+        <stop offset="100%" stop-color="#f6efe3"/>
+      </linearGradient>
+
+      <!-- Darker blue water shadow under Broken Bridge arch -->
+      <linearGradient id="archWaterGrad" x1="0" y1="624" x2="0" y2="664" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#7eb1c4"/>
+        <stop offset="100%" stop-color="#4e859f"/>
+      </linearGradient>
+    </defs>
+
+    <!-- 1. SKY -->
+    <rect x="0" y="0" width="1080" height="596" fill="url(#skyGrad)"/>
+
+    <!-- Sun soft glow -->
+    <circle cx="640" cy="330" r="200" fill="url(#sunHalo)"/>
+
+    <!-- 2. WILLOW STRANDS (7 smooth curved hanging vines) -->
+    <g fill="none" stroke="#4f7a3a" stroke-linecap="round">
+      <path d="M 10,0 Q 41,165 14,330" stroke-width="3"/>
+      <path d="M 40,0 Q 74,135 58,270" stroke-width="3"/>
+      <path d="M 70,0 Q 87,110 104,220" stroke-width="3"/>
+      <path d="M 100,0 Q 130,90 122,180" stroke-width="3"/>
+      <path d="M 130,0 Q 140,70 170,140" stroke-width="3"/>
+      <path d="M 160,0 Q 180,50 178,100" stroke-width="3"/>
+      <path d="M 190,0 Q 199,35 220,70" stroke-width="3"/>
+    </g>
+
+    <!-- 3. CLOUDS -->
+    <!-- Left cloud -->
+    <path d="M 140,225 L 348,225 Q 356,225 354,214 Q 351,197 332,193 Q 332,163 305,155 Q 290,151 278,156 Q 266,141 240,142 Q 212,143 199,165 Q 170,165 156,187 Q 150,197 150,210 Q 127,211 127,219 Q 127,225 140,225 Z"
+          fill="#ffffff" fill-opacity="0.72"/>
+
+    <!-- Middle small cloud -->
+    <path d="M 464,121 L 568,121 Q 573,121 571,114 Q 568,101 552,99 Q 542,87 522,87 Q 504,87 494,99 Q 474,99 464,114 Q 460,121 464,121 Z"
+          fill="#ffffff" fill-opacity="0.52"/>
+
+    <!-- Right cloud -->
+    <path d="M 745,163 L 916,163 Q 922,163 920,154 Q 917,140 903,139 Q 901,113 880,108 Q 868,105 859,112 Q 850,95 831,95 Q 811,95 801,113 Q 780,111 768,125 Q 761,134 761,143 Q 739,144 739,156 Q 739,163 745,163 Z"
+          fill="#ffffff" fill-opacity="0.62"/>
+
+    <!-- 4. FLYING BIRDS (4 twin-wing arcs) -->
+    <g fill="none" stroke="#5a4f4a" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Right bird -->
+      <path d="M 760,195 Q 770,187 780,195 Q 790,187 800,195"/>
+      <!-- Upper-mid bird -->
+      <path d="M 420,209 Q 432,200 444,209 Q 456,200 468,209"/>
+      <!-- Mid-right bird -->
+      <path d="M 500,249 Q 509,242 518,249 Q 527,242 536,249"/>
+      <!-- Lower-left bird near pagoda -->
+      <path d="M 380,269 Q 388,263 396,269 Q 404,263 412,269"/>
+    </g>
+
+    <!-- 5. SUN (orange disc + perimeter dashed ticks) -->
+    <circle cx="640" cy="330" r="86" fill="#ff8a5b"/>
+    <circle cx="640" cy="330" r="86" fill="none" stroke="#ffb48a" stroke-width="10" stroke-dasharray="4 18"/>
+
+    <!-- 6. MOUNTAIN LAYERS (3 overlapping silhouettes) -->
+    <!-- Back purple mountain range -->
+    <path d="M 0,520 C 90,482 180,442 275,445 C 335,447 380,468 430,458 C 485,446 535,422 605,423 C 675,424 725,456 825,455 C 915,454 995,436 1080,421 L 1080,596 L 0,596 Z"
+          fill="#cdb9d8"/>
+
+    <!-- Mid slate-blue mountain range -->
+    <path d="M 0,560 C 75,526 155,510 235,513 C 315,516 365,542 425,518 C 470,500 505,485 550,489 C 605,494 670,524 755,520 C 835,516 895,472 965,474 C 1015,475 1048,488 1080,500 L 1080,596 L 0,596 Z"
+          fill="#9db6c8"/>
+
+    <!-- Front teal-green hill (supporting Leifeng Pagoda) -->
+    <path d="M 0,596 C 55,574 125,547 215,547 C 265,547 290,547 325,526 C 365,502 395,484 430,485 C 470,486 508,510 555,538 C 605,568 655,583 735,583 C 800,583 835,587 865,596 L 1020,596 Q 1055,592 1080,590 L 1080,596 Z"
+          fill="#6e9c8e"/>
+
+    <!-- 7. LEIFENG PAGODA (centered at x=420) -->
+    <g id="pagoda">
+      <!-- Spire & golden finial -->
+      <rect x="417" y="294" width="6" height="26" fill="#5b3a2e"/>
+      <circle cx="420" cy="288" r="7" fill="#e7b54d"/>
+
+      <!-- Tier 4 (top) -->
+      <rect x="406" y="324" width="28" height="30" fill="#c8553d"/>
+      <path d="M 382,328 L 389,322 L 451,322 L 458,328 Q 420,318 382,328 Z" fill="#5b3a2e"/>
+      <rect x="416" y="334" width="8" height="12" rx="3" fill="#ffd27a"/>
+
+      <!-- Tier 3 -->
+      <rect x="396" y="356" width="48" height="36" fill="#c8553d"/>
+      <path d="M 370,360 L 378,354 L 462,354 L 470,360 Q 420,349 370,360 Z" fill="#5b3a2e"/>
+      <rect x="406" y="368" width="8" height="13" rx="3" fill="#ffd27a"/>
+      <rect x="426" y="368" width="8" height="13" rx="3" fill="#ffd27a"/>
+
+      <!-- Tier 2 -->
+      <rect x="388" y="394" width="64" height="40" fill="#c8553d"/>
+      <path d="M 358,398 L 367,392 L 473,392 L 482,398 Q 420,386 358,398 Z" fill="#5b3a2e"/>
+      <rect x="400" y="408" width="9" height="15" rx="3" fill="#ffd27a"/>
+      <rect x="415.5" y="408" width="9" height="15" rx="3" fill="#ffd27a"/>
+      <rect x="431" y="408" width="9" height="15" rx="3" fill="#ffd27a"/>
+
+      <!-- Tier 1 (base) -->
+      <rect x="380" y="436" width="80" height="46" fill="#b84a34"/>
+      <path d="M 347,440 L 357,434 L 483,434 L 493,440 Q 420,427 347,440 Z" fill="#5b3a2e"/>
+      <rect x="394" y="452" width="10" height="17" rx="3.5" fill="#ffd27a"/>
+      <rect x="415" y="452" width="10" height="17" rx="3.5" fill="#ffd27a"/>
+      <rect x="436" y="452" width="10" height="17" rx="3.5" fill="#ffd27a"/>
+    </g>
+
+    <!-- 8. LAKE WATER -->
+    <rect x="0" y="596" width="1080" height="266" fill="url(#waterGrad)"/>
+
+    <!-- 9. WATER RIPPLES (drawn behind boat & stamp) -->
+    <g stroke="#ffffff" stroke-opacity="0.55" stroke-width="3.5" stroke-linecap="round">
+      <line x1="520" y1="640" x2="610" y2="640"/>
+      <line x1="760" y1="640" x2="830" y2="640"/>
+      <line x1="650" y1="660" x2="710" y2="660"/>
+      <line x1="940" y1="670" x2="1010" y2="670"/>
+      <line x1="560" y1="690" x2="680" y2="690"/>
+      <line x1="820" y1="700" x2="950" y2="700"/>
+      <line x1="600" y1="740" x2="680" y2="740"/>
+      <line x1="880" y1="760" x2="940" y2="760"/>
+      <line x1="500" y1="790" x2="640" y2="790"/>
+      <line x1="720" y1="800" x2="810" y2="800"/>
+    </g>
+
+    <!-- 10. BROKEN BRIDGE (断桥) -->
+    <g id="bridge">
+      <!-- Arch shadow water -->
+      <path d="M 111,664 Q 186,590 261,656 L 261,664 Z" fill="url(#archWaterGrad)"/>
+      <!-- Cream bridge body -->
+      <path d="M 40,664 L 40,637 C 110,582 162,574 210,574 C 258,574 316,586 400,638 L 400,664 L 260,664 L 260,656 Q 186,592 113,664 Z" fill="#efe5d6"/>
+      <!-- Brown curved top rail -->
+      <path d="M 40,638 C 110,583 162,575 210,575 C 258,575 316,587 400,639" fill="none" stroke="#b9a58f" stroke-width="6"/>
+      <!-- 6 vertical posts -->
+      <rect x="70" y="604" width="6" height="22" fill="#b9a58f"/>
+      <rect x="120" y="586" width="6" height="22" fill="#b9a58f"/>
+      <rect x="170" y="576" width="6" height="22" fill="#b9a58f"/>
+      <rect x="220" y="575" width="6" height="24" fill="#b9a58f"/>
+      <rect x="270" y="582" width="6" height="29" fill="#b9a58f"/>
+      <rect x="320" y="600" width="6" height="29" fill="#b9a58f"/>
+    </g>
+
+    <!-- 11. BOAT (乌篷船 + 船夫) -->
+    <g id="boat">
+      <!-- Canopy -->
+      <path d="M 650,736 Q 695,680 740,736 Z" fill="#3d3a44"/>
+      <path d="M 661,736 Q 695,693 729,736" fill="none" stroke="#625d69" stroke-width="3.5" stroke-linecap="round"/>
+
+      <!-- Boatman -->
+      <rect x="758" y="711" width="12" height="25" fill="#4f7f74"/>
+      <circle cx="764" cy="701" r="9" fill="#f2c9a0"/>
+      <polygon points="745,701 764.5,685 784,701" fill="#d9b26b"/>
+
+      <!-- Dark boat hull -->
+      <path d="M 612,737 Q 700,769 788,737 L 778,750 Q 700,774 622,750 Z" fill="#2b2a33"/>
+
+      <!-- Long oar / bamboo pole -->
+      <line x1="786" y1="674" x2="814" y2="769" stroke="#5b3a2e" stroke-width="5.5" stroke-linecap="round"/>
+    </g>
+
+    <!-- 12. LEFT TIMELINE VERTICAL CONNECTORS & 7 ICON CIRCLES -->
+    <g id="timeline-icons">
+      <!-- Exact 2px beige connector segments along x=85 -->
+      <g stroke="#d8cbbb" stroke-width="2">
+        <line x1="85" y1="982" x2="85" y2="994"/>
+        <line x1="85" y1="1028" x2="85" y2="1040"/>
+        <line x1="85" y1="1074" x2="85" y2="1086"/>
+        <line x1="85" y1="1120" x2="85" y2="1132"/>
+        <line x1="85" y1="1174" x2="85" y2="1186"/>
+        <line x1="85" y1="1222" x2="85" y2="1234"/>
+        <line x1="85" y1="1268" x2="85" y2="1280"/>
+        <line x1="85" y1="1314" x2="85" y2="1326"/>
+        <line x1="85" y1="1368" x2="85" y2="1376"/>
+      </g>
+
+      <!-- Icon 1: 08:30 断桥看早湖 (Bridge) -->
+      <circle cx="85" cy="1015" r="21" fill="#9db6c8"/>
+      <path d="M 75,1018 Q 85,1006 95,1018" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
+      <line x1="75" y1="1020.5" x2="95" y2="1020.5" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+
+      <!-- Icon 2: 10:00 白堤骑车 (Bicycle) -->
+      <circle cx="85" cy="1061" r="21" fill="#6e9c8e"/>
+      <g fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="79" cy="1065" r="4.2"/>
+        <circle cx="91" cy="1065" r="4.2"/>
+        <polyline points="79,1065 83,1057 88.5,1057 91,1065"/>
+      </g>
+
+      <!-- Icon 3: 12:30 小笼包配片儿川 (Steaming bowl) -->
+      <circle cx="85" cy="1107" r="21" fill="#e7b54d"/>
+      <path d="M 75,1107 L 95,1107 A 10,9.5 0 0 1 75,1107 Z" fill="#ffffff"/>
+      <path d="M 81.5,1103 Q 82.8,1100.5 81.5,1098" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+      <path d="M 87.5,1103 Q 88.8,1100.5 87.5,1098" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+
+      <!-- Icon 4: 16:30 雷峰塔看日落 (Pagoda) -->
+      <circle cx="85" cy="1153" r="21" fill="#c8553d"/>
+      <g fill="#ffffff">
+        <polygon points="85,1143 81.5,1148 88.5,1148"/>
+        <polygon points="80,1150 90,1150 88.5,1154.5 81.5,1154.5"/>
+        <polygon points="78,1156.5 92,1156.5 90,1162 80,1162"/>
+      </g>
+
+      <!-- Icon 5: 07:00 龙井村喝头茶 (Tea cup) -->
+      <circle cx="85" cy="1255" r="21" fill="#4f7a3a"/>
+      <path d="M 77,1251 L 90,1251 L 90,1255 A 6.5,6.5 0 0 1 77,1255 Z" fill="#ffffff"/>
+      <path d="M 90,1252.5 L 92,1252.5 A 2.5,2.5 0 0 1 92,1257.5 L 90,1257.5" fill="none" stroke="#ffffff" stroke-width="2"/>
+
+      <!-- Icon 6: 11:00 河坊街逛吃 (House / Shop) -->
+      <circle cx="85" cy="1301" r="21" fill="#9b6fb0"/>
+      <path d="M 76,1300 L 85,1292.5 L 94,1300 L 94,1310 L 87.5,1310 L 87.5,1304 L 82.5,1304 L 82.5,1310 L 76,1310 Z" fill="#ffffff"/>
+
+      <!-- Icon 7: 14:00 坐船游湖 (Boat) -->
+      <circle cx="85" cy="1347" r="21" fill="#4f88a3"/>
+      <path d="M 75,1348 Q 85,1356 95,1348 L 93,1352 Q 85,1358 77,1352 Z" fill="#ffffff"/>
+      <path d="M 80.5,1347.5 Q 85,1341 89.5,1347.5 Z" fill="#ffffff"/>
+
+      <!-- Re-draw the tiny connector ticks that sit over circle bottoms cleanly -->
+      <g stroke="#d8cbbb" stroke-width="2">
+        <line x1="85" y1="982" x2="85" y2="994"/>
+        <line x1="85" y1="1028" x2="85" y2="1040"/>
+        <line x1="85" y1="1074" x2="85" y2="1086"/>
+        <line x1="85" y1="1120" x2="85" y2="1132"/>
+        <line x1="85" y1="1174" x2="85" y2="1186"/>
+        <line x1="85" y1="1222" x2="85" y2="1234"/>
+        <line x1="85" y1="1268" x2="85" y2="1280"/>
+        <line x1="85" y1="1314" x2="85" y2="1326"/>
+        <line x1="85" y1="1368" x2="85" y2="1376"/>
+      </g>
+    </g>
+  </svg>
+
+  <!-- Right-side vertical hero typography -->
+  <div class="hero-title">
+    <span>周</span>
+    <span>末</span>
+    <span>去</span>
+    <span>杭</span>
+    <span>州</span>
+  </div>
+
+  <div class="hero-subtitle">
+    <span>两</span>
+    <span>天</span>
+    <span>一</span>
+    <span>夜</span>
+    <span class="dot">·</span>
+    <span>慢</span>
+    <span>慢</span>
+    <span>逛</span>
+    <span>西</span>
+    <span>湖</span>
+  </div>
+
+  <!-- Red seal stamp -->
+  <div class="stamp">
+    <div class="stamp-inner">杭</div>
+  </div>
+
+  <!-- Left column heading -->
+  <div class="section-heading">
+    <h2>路线怎么走</h2>
+    <span class="sub">7 站 · 全程步行加骑车</span>
+  </div>
+
+  <!-- DAY 1 -->
+  <div class="day-badge day1">DAY 1</div>
+
+  <div class="stop-row" style="top: 990px;">
+    <span class="stop-time">08:30</span>
+    <span class="stop-name">断桥看早湖</span>
+  </div>
+  <div class="stop-row" style="top: 1036px;">
+    <span class="stop-time">10:00</span>
+    <span class="stop-name">白堤骑车</span>
+    <span class="stop-note">约 40 分钟</span>
+  </div>
+  <div class="stop-row" style="top: 1082px;">
+    <span class="stop-time">12:30</span>
+    <span class="stop-name">小笼包配片儿川</span>
+  </div>
+  <div class="stop-row" style="top: 1128px;">
+    <span class="stop-time">16:30</span>
+    <span class="stop-name">雷峰塔看日落</span>
+  </div>
+
+  <!-- DAY 2 -->
+  <div class="day-badge day2">DAY 2</div>
+
+  <div class="stop-row" style="top: 1230px;">
+    <span class="stop-time">07:00</span>
+    <span class="stop-name">龙井村喝头茶</span>
+  </div>
+  <div class="stop-row" style="top: 1276px;">
+    <span class="stop-time">11:00</span>
+    <span class="stop-name">河坊街逛吃</span>
+  </div>
+  <div class="stop-row" style="top: 1322px;">
+    <span class="stop-time">14:00</span>
+    <span class="stop-name">坐船游湖</span>
+    <span class="stop-note">收尾</span>
+  </div>
+
+  <!-- West Lake Map Card -->
+  <div class="map-card">
+    <div class="map-header">
+      <span class="map-title">西湖</span>
+      <span class="map-area">约 6.5 平方公里</span>
+    </div>
+    <!-- Coordinates inside map-card (380x330, offset from 640, 880) -->
+    <svg width="380" height="330" viewBox="0 0 380 330" xmlns="http://www.w3.org/2000/svg">
+      <!-- Decorative sage-green park circles -->
+      <circle cx="299" cy="59" r="26" fill="#b7d3a8"/>
+      <circle cx="330" cy="90" r="18" fill="#b7d3a8"/>
+      <circle cx="45" cy="249" r="22" fill="#b7d3a8"/>
+      <circle cx="69" cy="280" r="14" fill="#b7d3a8"/>
+
+      <!-- West Lake light-blue blob -->
+      <path d="M 66,152 C 66,74 116,54 168,54 C 240,54 315,82 315,152 C 315,224 260,264 196,264 C 122,264 66,236 66,152 Z"
+            fill="#cfe4ea"/>
+
+      <!-- Bai Causeway beige curved strip -->
+      <path d="M 115,92 Q 178,118 232,100" fill="none" stroke="#efe5d6" stroke-width="8" stroke-linecap="round"/>
+
+      <!-- Red dashed route path connecting 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -->
+      <path d="M 111,91 C 152,74 202,78 235,99 C 266,118 286,136 291,159 C 296,182 282,208 261,221 C 232,244 186,248 150,238 C 122,230 106,214 98,196 C 90,176 88,162 91,149"
+            fill="none" stroke="#c8372d" stroke-width="4" stroke-linecap="round" stroke-dasharray="9 9" stroke-dashoffset="2"/>
+
+      <!-- 7 Numbered Route Markers (Day 1 dark #2b2a33, Day 2 red #c8372d) -->
+      <g font-family="PingFang SC, Hiragino Sans GB, sans-serif" font-size="16" font-weight="700" text-anchor="middle" dominant-baseline="central">
+        <circle cx="111.5" cy="91.5" r="16" fill="#2b2a33"/>
+        <text x="111.5" y="92" fill="#ffffff">1</text>
+
+        <circle cx="235.5" cy="99.5" r="16" fill="#2b2a33"/>
+        <text x="235.5" y="100" fill="#ffffff">2</text>
+
+        <circle cx="291.5" cy="159.5" r="16" fill="#2b2a33"/>
+        <text x="291.5" y="160" fill="#ffffff">3</text>
+
+        <circle cx="261.5" cy="221.5" r="16" fill="#2b2a33"/>
+        <text x="261.5" y="222" fill="#ffffff">4</text>
+
+        <circle cx="150" cy="238" r="16" fill="#c8372d"/>
+        <text x="150" y="238.5" fill="#ffffff">5</text>
+
+        <circle cx="98" cy="196" r="16" fill="#c8372d"/>
+        <text x="98" y="196.5" fill="#ffffff">6</text>
+
+        <circle cx="91.5" cy="149.5" r="16" fill="#c8372d"/>
+        <text x="91.5" y="150" fill="#ffffff">7</text>
+      </g>
+
+      <!-- Compass rose (bottom-right) -->
+      <g>
+        <text x="335.5" y="250" text-anchor="middle" font-family="PingFang SC, sans-serif" font-size="14" font-weight="700" fill="#2b2a33">N</text>
+        <circle cx="335.5" cy="282" r="24" fill="#ffffff" stroke="#e4dacb" stroke-width="2"/>
+        <polygon points="335.5,266 342,282 329,282" fill="#c8372d"/>
+        <polygon points="335.5,298 342,282 329,282" fill="#b9a58f"/>
+      </g>
+    </svg>
+  </div>
+
+  <!-- Info pills below map -->
+  <div class="pill pill-weather">
+    <svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="12" cy="12" r="5" fill="#e7b54d"/>
+      <g stroke="#e7b54d" stroke-width="2" stroke-linecap="round">
+        <line x1="12" y1="2.5" x2="12" y2="5"/>
+        <line x1="12" y1="19" x2="12" y2="21.5"/>
+        <line x1="2.5" y1="12" x2="5" y2="12"/>
+        <line x1="19" y1="12" x2="21.5" y2="12"/>
+        <line x1="5.3" y1="5.3" x2="7.1" y2="7.1"/>
+        <line x1="16.9" y1="16.9" x2="18.7" y2="18.7"/>
+        <line x1="18.7" y1="5.3" x2="16.9" y2="7.1"/>
+        <line x1="7.1" y1="16.9" x2="5.3" y2="18.7"/>
+      </g>
+    </svg>
+    <span>晴 18°C</span>
+  </div>
+
+  <div class="pill pill-budget">人均 ¥680</div>
+
+  <div class="pill pill-steps">2.3 万步</div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="footer-text">WEEKEND · HANGZHOU · 2027</div>
+    <div class="footer-dots">
+      <span class="footer-dot" style="background: #ffd27a;"></span>
+      <span class="footer-dot" style="background: #c8372d;"></span>
+      <span class="footer-dot" style="background: #6e9c8e;"></span>
+    </div>
+  </footer>
+</div>
+</body>
+</html>

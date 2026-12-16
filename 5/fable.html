@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="format-detection" content="telephone=no,date=no">
+<meta name="theme-color" content="#2A1810">
+<title>小店的 2026 · 年度报告</title>
+<meta name="description" content="348 个营业日，61,320 杯咖啡。一家社区咖啡小店的 2026。">
+<style>
+/* ---------- 基础 ---------- */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{
+  /* 以 375×640 为设计稿：宽、高谁更紧就按谁缩放，保证每一屏都装得下 */
+  font-size:4.2667vw;
+  font-size:min(4.2667vw,2.5vh,20.48px);
+  -webkit-text-size-adjust:100%;text-size-adjust:100%;
+}
+@supports (height:1svh){html{font-size:min(4.2667vw,2.5svh,20.48px)}}
+html,body{height:100%;margin:0;overflow:hidden;background:#150c08}
+body{
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","MiSans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei",sans-serif;
+  --serif:"Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC","SimSun",serif;
+  --num:"DIN Alternate","DIN Condensed","Roboto Condensed","HelveticaNeue-CondensedBold","Helvetica Neue","Arial",sans-serif;
+  --cream:#F5ECDD;--espresso:#2A1810;--gold:#F0B02F;--terra:#B8472A;
+  font-family:var(--sans);color:var(--espresso);line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+p,h1,figure{margin:0}
+b{font-weight:700}
+
+#deck{
+  position:fixed;top:0;bottom:0;left:0;right:0;margin:0 auto;width:100%;max-width:480px;
+  overflow-x:hidden;overflow-y:scroll;-webkit-overflow-scrolling:touch;
+  scroll-snap-type:y mandatory;overscroll-behavior:none;outline:none;
+  scrollbar-width:none;box-shadow:0 0 5rem rgba(0,0,0,.5);
+}
+#deck::-webkit-scrollbar{display:none}
+
+.pg{
+  position:relative;height:100%;overflow:hidden;
+  scroll-snap-align:start;scroll-snap-stop:always;
+  display:flex;flex-direction:column;
+  padding:2.4rem 1.75rem 3.3rem;
+  padding-top:calc(2.4rem + env(safe-area-inset-top,0px));
+  background:var(--bg);color:var(--ink);
+  --bg:var(--cream);--ink:var(--espresso);--soft:rgba(42,24,16,.7);
+  --acc:var(--terra);--mute:rgba(42,24,16,.2);--line:rgba(42,24,16,.28);
+}
+.pg>*{position:relative;z-index:1}
+.pg>.fx{position:absolute;z-index:0;top:0;left:0;width:100%;height:100%;overflow:hidden;pointer-events:none}
+
+/* 各屏配色 */
+.dark  {--bg:#2A1810;--ink:#F5ECDD;--soft:rgba(245,236,221,.78);--acc:#F0B02F;--mute:rgba(245,236,221,.3);--line:rgba(245,236,221,.34)}
+.green {--bg:#1D4335;--ink:#F5ECDD;--soft:rgba(245,236,221,.82);--acc:#F0B02F;--mute:rgba(245,236,221,.32);--line:rgba(245,236,221,.36)}
+.latte {--bg:#EBDCC3}
+.gold  {--bg:#EFAE2C;--soft:rgba(42,24,16,.8);--acc:#2A1810;--mute:rgba(42,24,16,.3);--line:rgba(42,24,16,.4)}
+.dawn  {background:linear-gradient(180deg,#FAD49C 0%,#F8E3C4 42%,#F5ECDD 100%)}
+.terra {--bg:#AD4220;--ink:#FBF3E6;--soft:rgba(251,243,230,.88);--acc:#F6C453;--mute:rgba(251,243,230,.36);--line:rgba(251,243,230,.4)}
+.night {--ink:#EEF0FA;--soft:rgba(238,240,250,.8);--acc:#F6C453;--line:rgba(238,240,250,.4);background:linear-gradient(180deg,#0D1226 0%,#1A2346 100%)}
+.rain  {--bg:#33495A;--ink:#EEF3F6;--soft:rgba(238,243,246,.84);--acc:#F3D3A6;--mute:rgba(238,243,246,.3);--line:rgba(238,243,246,.36)}
+.cocoa {--bg:#4A2A1B;--ink:#F5ECDD;--soft:rgba(245,236,221,.8);--acc:#F0B02F;--mute:rgba(245,236,221,.3);--line:rgba(245,236,221,.34)}
+
+/* ---------- 版式 ---------- */
+.tag{display:flex;align-items:center;font-size:.75rem;letter-spacing:.18em;color:var(--soft);line-height:1.2rem}
+.tag b{font-family:var(--num);font-size:.95rem;letter-spacing:.04em;color:var(--ink);margin-right:.6rem}
+.tag::after{content:"";flex:1;height:1px;background:var(--line);margin-left:.8rem}
+.mid{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;justify-content:center;padding:.6rem 0}
+.lead{font-size:1.0625rem;line-height:1.7;color:var(--soft)}
+.lead b{color:var(--ink)}
+.hero{display:flex;align-items:baseline;white-space:nowrap;line-height:1;margin:.5rem 0 .2rem}
+.big{font-family:var(--num);font-weight:700;font-size:5.6rem;letter-spacing:-.01em;line-height:1.05}
+.big.m{font-size:4.8rem}
+.big.l{font-size:4.3rem}
+.unit{font-family:var(--serif);font-weight:900;font-size:1.5rem;margin-left:.45rem}
+.pre{font-family:var(--serif);font-weight:900;font-size:1.5rem;margin-right:.6rem}
+.word{font-family:var(--serif);font-weight:900;font-size:4.2rem;line-height:1.15;letter-spacing:.04em}
+.sub{font-size:.875rem;color:var(--soft);margin-top:.35rem}
+.sub b,.say b{font-family:var(--num);font-size:1.12em;color:var(--ink);letter-spacing:.01em}
+.say{font-family:var(--serif);font-weight:700;font-size:1.0625rem;line-height:1.65;letter-spacing:.02em}
+.say b{font-size:1.08em}
+.fig{margin-top:1.5rem}
+.cap{font-size:.75rem;color:var(--soft);letter-spacing:.04em;margin-bottom:.7rem}
+.next{position:absolute;z-index:2;left:50%;bottom:1.15rem;width:.7rem;height:.7rem;margin-left:-.35rem;
+  border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);opacity:.45;
+  transform:rotate(45deg);animation:nudge 1.8s ease-in-out infinite}
+@keyframes nudge{0%,100%{transform:translateY(-.2rem) rotate(45deg)}50%{transform:translateY(.2rem) rotate(45deg)}}
+
+/* ---------- 进场动效 ---------- */
+.js .rv{opacity:0;transform:translateY(1.2rem);
+  transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1);
+  transition-delay:calc(var(--d,0) * .13s)}
+.js .pg.on .rv{opacity:1;transform:none}
+.js .pg:not(.live) .fx *,.js .pg:not(.live) .next{animation-play-state:paused}
+
+/* ---------- 柱状图（竖） ---------- */
+.cols{display:flex;height:8.6rem;border-bottom:1px solid var(--line)}
+.col{flex:1;position:relative}
+.bar{position:absolute;bottom:0;left:0;right:0;margin:0 auto;width:56%;max-width:1.5rem;
+  height:calc(var(--v) / var(--max) * 100%);
+  background:var(--mute);border-radius:.25rem .25rem 0 0;transform-origin:50% 100%}
+.col.hi .bar{background:var(--acc)}
+.col.sel .bar{background:var(--ink)}
+.js .bar{transform:scaleY(0);transition:transform .8s cubic-bezier(.2,.8,.2,1),background-color .2s;
+  transition-delay:calc(.45s + var(--i,0) * .05s),0s}
+.js .pg.on .bar{transform:scaleY(1)}
+.xs{display:flex;margin-top:.35rem}
+#months .col{cursor:pointer}
+.xs span{flex:1;text-align:center;font-size:.6875rem;line-height:1.2;color:var(--soft);white-space:nowrap}
+.top{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--v) / var(--max) * 100% + .3rem);
+  font-family:var(--num);font-size:.875rem;line-height:1.1;white-space:nowrap;text-align:center}
+.top small{display:block;font-family:var(--sans);font-size:.6875rem;line-height:1.5;color:var(--soft)}
+.js .top,.js .ann,.js .vl{opacity:0;transition:opacity .5s 1.3s}
+.js .pg.on .top,.js .pg.on .ann,.js .pg.on .vl{opacity:1}
+/* 2 月的标注：抬到邻居柱子上方，用一根细线牵回去 */
+.ann{position:absolute;left:-100%;bottom:70%;font-family:var(--num);font-size:.875rem;line-height:1.1;white-space:nowrap}
+.ann small{display:block;font-family:var(--sans);font-size:.6875rem;line-height:1.5;color:var(--soft)}
+.leader{position:absolute;left:50%;width:1px;margin-left:-.5px;background:var(--line);
+  bottom:calc(var(--v) / var(--max) * 100% + .2rem);height:calc(70% - var(--v) / var(--max) * 100% - .35rem)}
+.js .leader{opacity:0;transition:opacity .5s 1.3s}
+.js .pg.on .leader{opacity:1}
+.read{margin-top:.7rem;font-size:.75rem;color:var(--soft);min-height:1.2rem}
+.read b{font-family:var(--num);font-size:1.15em;color:var(--ink)}
+
+/* ---------- 条形图（横） ---------- */
+.row{display:flex;align-items:center;margin:.62rem 0;font-size:.875rem;line-height:1.3}
+.nm{flex:none;width:4.7rem;color:var(--soft)}
+.row.hi .nm{color:var(--ink);font-weight:700}
+.trk{flex:1;display:flex;align-items:center;min-width:0}
+.hb{flex:none;height:.7rem;width:calc(var(--v) / var(--max) * 72%);background:var(--mute);
+  border-radius:0 .25rem .25rem 0;transform-origin:0 50%}
+.row.hi .hb{background:var(--acc)}
+.js .hb{transform:scaleX(0);transition:transform .9s cubic-bezier(.2,.8,.2,1);transition-delay:calc(.5s + var(--i,0) * .09s)}
+.js .pg.on .hb{transform:scaleX(1)}
+.vl{margin-left:.5rem;font-family:var(--num);font-size:.95rem;white-space:nowrap}
+
+/* ---------- 分段条 ---------- */
+.seg{display:flex;height:.5rem}
+.seg i{display:block;height:100%;background:var(--acc)}
+.seg i+i{margin-left:2px;background:var(--mute)}
+.seg i:first-child{border-radius:.25rem 0 0 .25rem}
+.seg i:last-child{border-radius:0 .25rem .25rem 0}
+.seg.tall{height:1.75rem}
+.seg.tall i{border-radius:.25rem;font-style:normal;font-family:var(--num);font-size:.95rem;line-height:1.75rem;padding-left:.5rem;color:#2A1810;overflow:visible;white-space:nowrap}
+.seg.tall i+i{background:#F5ECDD}
+.js .seg{transform:scaleX(0);transform-origin:0 50%;transition:transform 1s cubic-bezier(.2,.8,.2,1) .6s}
+.js .pg.on .seg{transform:scaleX(1)}
+.lg{display:flex;flex-wrap:wrap;margin-top:.6rem;font-size:.75rem;color:var(--soft);line-height:1.5}
+.lg span{display:flex;align-items:center;margin-right:1.1rem}
+.lg span::before{content:"";flex:none;width:.55rem;height:.55rem;border-radius:.14rem;margin-right:.4rem;background:var(--acc)}
+.lg span+span::before{background:var(--mute)}
+.lg.tall span+span::before{background:#F5ECDD}
+.lg b{font-family:var(--num);font-size:1.15em;color:var(--ink);margin:0 .15em}
+
+/* ---------- 封面 ---------- */
+.yr{font-family:var(--num);font-weight:700;font-size:7.4rem;line-height:1;letter-spacing:.02em;
+  color:var(--acc)}
+@supports (-webkit-text-stroke:1px #000){.yr{color:transparent;-webkit-text-stroke:.09rem var(--acc)}}
+.cover h1{font-family:var(--serif);font-weight:900;font-size:2.7rem;line-height:1.25;letter-spacing:.06em;margin:.4rem 0 .9rem}
+.cover .lead{font-size:1rem}
+.cup{display:block;width:11.5rem;height:9.8rem;margin:1.6rem 0 0 auto}
+.steam path{fill:none;stroke:#F5ECDD;stroke-width:4;stroke-linecap:round;opacity:0;animation:steam 3.2s ease-in-out infinite}
+.steam path:nth-child(2){animation-delay:.9s}
+.steam path:nth-child(3){animation-delay:1.8s}
+@keyframes steam{0%{opacity:0;transform:translateY(8px)}35%{opacity:.75}100%{opacity:0;transform:translateY(-12px)}}
+.swipe{font-size:.75rem;letter-spacing:.3em;color:var(--soft);text-align:center;width:100%;margin-bottom:.6rem}
+
+/* ---------- 01 咖啡渍 ---------- */
+.stain{position:absolute;right:-4.5rem;top:5rem;width:15rem;height:15rem;border-radius:50%;
+  border:1.1rem solid rgba(122,74,42,.1);box-shadow:inset 0 0 0 .25rem rgba(122,74,42,.05)}
+.stain.s2{right:auto;left:-6rem;top:auto;bottom:-5rem;width:13rem;height:13rem;border-width:.7rem}
+
+/* ---------- 04 桂花 ---------- */
+.petal{position:absolute;top:-6%;width:.9rem;height:.9rem;animation:fall linear infinite;animation-duration:var(--t,9s);animation-delay:var(--w,0s)}
+.petal svg{display:block;width:100%;height:100%;animation:sway 3.4s ease-in-out infinite alternate}
+@keyframes fall{from{top:-6%}to{top:106%}}
+@keyframes sway{from{transform:translateX(-.9rem) rotate(-40deg)}to{transform:translateX(.9rem) rotate(60deg)}}
+
+/* ---------- 05 太阳 ---------- */
+.sun{position:absolute;right:-3.2rem;top:3.4rem;width:11rem;height:11rem;border-radius:50%;
+  background:radial-gradient(circle,#FFE9B8 0%,#F9C566 55%,rgba(249,197,102,0) 72%);opacity:.9}
+.js .sun{transform:translateY(5rem);opacity:0;transition:transform 2.2s cubic-bezier(.2,.7,.2,1),opacity 1.6s}
+.js .pg.on .sun{transform:none;opacity:.9}
+
+/* ---------- 06 日历 ---------- */
+.cal{width:5.6rem;margin:.9rem 0 1.1rem;background:#FBF3E6;color:#2A1810;border-radius:.5rem;overflow:hidden;
+  text-align:center;transform:rotate(-4deg);box-shadow:0 .5rem 1.2rem rgba(60,16,0,.35)}
+.cal u{display:block;text-decoration:none;background:#2A1810;color:#FBF3E6;font-size:.8rem;letter-spacing:.2em;line-height:1.7rem;padding-left:.2em}
+.cal strong{display:block;font-family:var(--num);font-size:3.6rem;line-height:4.1rem}
+
+/* ---------- 07 夜 ---------- */
+.star{position:absolute;width:.16rem;height:.16rem;border-radius:50%;background:#fff;animation:twinkle 2.6s ease-in-out infinite alternate;animation-delay:var(--w,0s)}
+.star.b{width:.24rem;height:.24rem}
+@keyframes twinkle{from{opacity:.15}to{opacity:.9}}
+.moon{position:absolute;right:2rem;top:5.2rem;width:2.6rem;height:2.6rem;border-radius:50%;box-shadow:inset -.75rem -.35rem 0 0 #F6C453;transform:rotate(-20deg)}
+.clock{position:relative;width:8.6rem;height:8.6rem;border-radius:50%;border:.14rem solid var(--line);margin:1.5rem 0 1.2rem}
+.clock .tk{position:absolute;left:50%;top:0;width:.1rem;height:100%;margin-left:-.05rem;transform:rotate(var(--r))}
+.clock .tk::before,.clock .tk::after{content:"";position:absolute;left:0;width:100%;height:.45rem;background:var(--line)}
+.clock .tk::before{top:.3rem}.clock .tk::after{bottom:.3rem}
+.hand{position:absolute;left:50%;bottom:50%;border-radius:.2rem;transform-origin:50% 100%}
+.hand.h{width:.3rem;height:2.3rem;margin-left:-.15rem;background:var(--ink);transform:rotate(380deg)}
+.hand.mn{width:.18rem;height:3.3rem;margin-left:-.09rem;background:var(--acc);transform:rotate(1320deg)}
+.clock::after{content:"";position:absolute;left:50%;top:50%;width:.6rem;height:.6rem;margin:-.3rem 0 0 -.3rem;border-radius:50%;background:var(--acc)}
+/* 进场时从 21:00 一路走到 0:40 */
+.js .hand.h{transform:rotate(270deg);transition:transform 2.6s cubic-bezier(.45,0,.2,1) .6s}
+.js .hand.mn{transform:rotate(0deg);transition:transform 2.6s cubic-bezier(.45,0,.2,1) .6s}
+.js .pg.on .hand.h{transform:rotate(380deg)}
+.js .pg.on .hand.mn{transform:rotate(1320deg)}
+
+/* ---------- 08 雨 ---------- */
+.drop{position:absolute;top:-12%;width:1px;height:2.4rem;background:linear-gradient(180deg,rgba(238,243,246,0),rgba(238,243,246,.4));
+  transform:rotate(9deg);animation:drip linear infinite;animation-duration:var(--t,1.3s);animation-delay:var(--w,0s)}
+@keyframes drip{from{top:-12%;margin-left:1.2rem}to{top:108%;margin-left:-4.6rem}}
+.mugs{display:flex;align-items:center;margin:.55rem 0;font-size:.875rem}
+.mugs .nm{width:3.2rem}
+.mug{flex:none;display:block;width:2.4rem;height:2.16rem;margin-right:.3rem;overflow:hidden}
+.mug svg{display:block;width:2.4rem;height:2.16rem}
+.mug.part{width:.72rem}
+.mugs .vl{margin-left:.35rem;font-size:1.05rem}
+.js .mug{transform:scale(0);transition:transform .5s cubic-bezier(.3,1.5,.5,1);transition-delay:calc(.7s + var(--i,0) * .18s)}
+.js .pg.on .mug{transform:scale(1)}
+
+/* ---------- 09 点阵 ---------- */
+.dots{display:grid;grid-template-columns:repeat(29,1fr);grid-gap:.2rem;min-height:2rem}
+.dots i{display:block;width:100%;padding-bottom:100%;border-radius:50%;background:var(--mute)}
+.dots i.y{background:var(--acc)}
+.js .dots i.y{background:var(--mute);transition:background-color .3s;transition-delay:calc(.5s + var(--i) * 5ms)}
+.js .pg.on .dots i.y{background:var(--acc)}
+.lg.round span::before{border-radius:50%}
+
+/* ---------- 小票 ---------- */
+.end{padding-top:calc(1.9rem + env(safe-area-inset-top,0px));padding-bottom:1.4rem;align-items:center;justify-content:center}
+.rc{width:100%;max-width:20rem;background:#F8F1E4;color:#2A1810;padding:1.35rem 1.2rem .9rem;position:relative;
+  box-shadow:0 1rem 2.4rem rgba(0,0,0,.4)}
+.rc-wrap{width:100%;max-width:20rem;filter:drop-shadow(0 .8rem 1.2rem rgba(0,0,0,.35))}
+.rc-wrap .rc{box-shadow:none}
+.zz{display:block;width:100%;height:8px;margin-top:-1px}
+.rc h1{font-family:var(--serif);font-weight:900;font-size:1.35rem;letter-spacing:.14em;text-align:center;line-height:1.4}
+.rc .hd{font-size:.7rem;letter-spacing:.16em;text-align:center;color:rgba(42,24,16,.66);margin-top:.15rem}
+.rc hr{border:0;border-top:1px dashed rgba(42,24,16,.45);margin:.7rem 0}
+.li{display:flex;align-items:baseline;font-size:.82rem;line-height:1.72}
+.li span{flex:none;color:rgba(42,24,16,.78)}
+.li::after{content:"";order:1;flex:1;border-bottom:1px dotted rgba(42,24,16,.35);margin:0 .4rem;transform:translateY(-.25em)}
+.li em{order:2;flex:none;font-style:normal;font-weight:600}
+.li em b{font-family:var(--num);font-size:1.16em;letter-spacing:.01em}
+.li.in span{padding-left:1em}
+.sum{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--serif);font-weight:900;font-size:1.05rem;letter-spacing:.06em}
+.bye{font-size:.75rem;text-align:center;color:rgba(42,24,16,.7);margin-top:.55rem;line-height:1.6}
+.code{height:1.5rem;margin:.6rem auto 0;width:72%;
+  background:repeating-linear-gradient(90deg,#2A1810 0,#2A1810 2px,transparent 2px,transparent 4px,#2A1810 4px,#2A1810 5px,transparent 5px,transparent 8px,#2A1810 8px,#2A1810 11px,transparent 11px,transparent 13px,#2A1810 13px,#2A1810 14px,transparent 14px,transparent 17px)}
+.src{font-size:.6rem;line-height:1.5;text-align:center;color:rgba(245,236,221,.6);margin-top:.9rem;max-width:19rem}
+.acts{display:flex;align-items:center;justify-content:center;margin-top:.7rem;font-size:.78rem;color:var(--soft)}
+.acts button{font:inherit;color:var(--ink);background:none;border:1px solid var(--line);border-radius:2rem;padding:.3rem 1rem;margin-left:.9rem;cursor:pointer}
+.acts button:active{background:rgba(245,236,221,.12)}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .steam path{opacity:.6}
+}
+</style>
+</head>
+<body>
+<main id="deck" tabindex="0" aria-label="小店 2026 年度报告，共 12 屏，向下滑动翻页">
+
+<!-- 封面 -->
+<section class="pg dark cover" id="p0">
+  <div class="tag rv"><b>年度报告</b>社区咖啡小店</div>
+  <div class="mid">
+    <div class="yr rv" style="--d:1">2026</div>
+    <h1 class="rv" style="--d:2">小店的这一年</h1>
+    <p class="lead rv" style="--d:3">灯还亮着，咖啡还热着。<br>翻一翻，我们一起过完的 2026。</p>
+    <svg class="cup rv" style="--d:4" viewBox="0 0 200 170" aria-hidden="true">
+      <g class="steam">
+        <path d="M72 58c-9-11 9-19 0-32"/>
+        <path d="M100 52c-9-12 9-22 0-36"/>
+        <path d="M128 58c-9-11 9-19 0-32"/>
+      </g>
+      <path d="M152 90h9a15 15 0 0 1 0 30h-14" fill="none" stroke="#F5ECDD" stroke-width="8" stroke-linecap="round"/>
+      <path d="M46 76h108v24a54 54 0 0 1-108 0z" fill="#F5ECDD"/>
+      <path d="M100 124c-13-9-20-16-20-24a10.5 10.5 0 0 1 20-4a10.5 10.5 0 0 1 20 4c0 8-7 15-20 24z" fill="#B8472A"/>
+      <rect x="38" y="158" width="124" height="6" rx="3" fill="#F0B02F"/>
+    </svg>
+  </div>
+  <p class="swipe rv" style="--d:6">往下滑</p>
+  <i class="next"></i>
+</section>
+
+<!-- 01 杯数 -->
+<section class="pg" id="p1">
+  <div class="fx"><i class="stain"></i><i class="stain s2"></i></div>
+  <div class="tag rv"><b>01</b>开门</div>
+  <div class="mid">
+    <p class="lead rv" style="--d:1">2026 年，小店开了 <b>348</b> 天门，<br>一共做了</p>
+    <p class="hero rv" style="--d:2"><span class="big m cnt" data-to="61320">61,320</span><span class="unit">杯</span></p>
+    <p class="sub rv" style="--d:3">平均每个营业日，约 <b>176</b> 杯。</p>
+    <figure class="fig rv" style="--d:4" role="img" aria-label="365 天里营业 348 天，歇业 17 天，其中 7 天是春节">
+      <p class="cap">这一年的 365 天</p>
+      <div class="seg"><i style="width:95.34%"></i><i style="width:4.66%"></i></div>
+      <p class="lg"><span>营业<b>348</b>天</span><span>歇业<b>17</b>天，其中<b>7</b>天是春节</span></p>
+    </figure>
+  </div>
+  <p class="say rv" style="--d:6">每一杯背后，<br>都是一次推门进来。</p>
+  <i class="next"></i>
+</section>
+
+<!-- 02 营业额 -->
+<section class="pg green" id="p2">
+  <div class="tag rv"><b>02</b>账本</div>
+  <div class="mid">
+    <p class="lead rv" style="--d:1">十二个月加起来，营业额是</p>
+    <p class="hero rv" style="--d:2"><span class="big l cnt" data-to="756200">756,200</span><span class="unit">元</span></p>
+    <figure class="fig rv" style="--d:3" aria-label="每月营业额：1月48200元，2月39600元（春节歇业7天），3月52800元，4月56100元，5月61500元，6月58900元，7月66300元，8月64700元，9月71200元，10月78400元，11月82600元（全年最高），12月75900元">
+      <p class="cap" style="margin-bottom:2.7rem">每月营业额（元）</p>
+      <div class="cols" id="months" style="--max:82600">
+        <div class="col" data-m="1 月" style="--v:48200;--i:0"><i class="bar"></i></div>
+        <div class="col lo" data-m="2 月" data-n="春节歇业 7 天" style="--v:39600;--i:1"><i class="bar"></i><i class="leader"></i><span class="ann">39,600<small>春节歇业 7 天</small></span></div>
+        <div class="col" data-m="3 月" style="--v:52800;--i:2"><i class="bar"></i></div>
+        <div class="col" data-m="4 月" style="--v:56100;--i:3"><i class="bar"></i></div>
+        <div class="col" data-m="5 月" style="--v:61500;--i:4"><i class="bar"></i></div>
+        <div class="col" data-m="6 月" style="--v:58900;--i:5"><i class="bar"></i></div>
+        <div class="col" data-m="7 月" style="--v:66300;--i:6"><i class="bar"></i></div>
+        <div class="col" data-m="8 月" style="--v:64700;--i:7"><i class="bar"></i></div>
+        <div class="col" data-m="9 月" data-n="桂花拿铁上新" style="--v:71200;--i:8"><i class="bar"></i></div>
+        <div class="col" data-m="10 月" style="--v:78400;--i:9"><i class="bar"></i></div>
+        <div class="col hi" data-m="11 月" data-n="全年最高" style="--v:82600;--i:10"><i class="bar"></i><span class="top">82,600<small>全年最高</small></span></div>
+        <div class="col" data-m="12 月" style="--v:75900;--i:11"><i class="bar"></i></div>
+      </div>
+      <div class="xs" aria-hidden="true"><span>1月</span><span>2月</span><span>3月</span><span>4月</span><span>5月</span><span>6月</span><span>7月</span><span>8月</span><span>9月</span><span>10月</span><span>11月</span><span>12月</span></div>
+      <p class="read" id="read" aria-live="polite">点一下柱子，看那个月的数</p>
+    </figure>
+  </div>
+  <p class="say rv" style="--d:5">1 月 <b>48,200</b>，12 月 <b>75,900</b>。<br>日子是一杯一杯做出来的。</p>
+  <i class="next"></i>
+</section>
+
+<!-- 03 单品 -->
+<section class="pg latte" id="p3">
+  <div class="tag rv"><b>03</b>招牌</div>
+  <div class="mid">
+    <p class="lead rv" style="--d:1">被点得最多的，还是那杯</p>
+    <p class="word rv" style="--d:2">拿铁</p>
+    <p class="hero rv" style="--d:3;margin-top:.1rem"><span class="big cnt" style="font-size:3rem" data-to="15400">15,400</span><span class="unit">杯</span></p>
+    <p class="sub rv" style="--d:4">差不多每 4 杯里，就有 1 杯是它。</p>
+    <figure class="fig rv" style="--d:5;--max:15400" aria-label="单品销量：拿铁15400杯，美式11800杯，桂花拿铁7200杯，手冲3900杯，热可可3100杯">
+      <p class="cap" style="margin-bottom:.3rem">单品销量（杯）</p>
+      <div class="row hi" style="--v:15400;--i:0"><span class="nm">拿铁</span><span class="trk"><i class="hb"></i><span class="vl">15,400</span></span></div>
+      <div class="row" style="--v:11800;--i:1"><span class="nm">美式</span><span class="trk"><i class="hb"></i><span class="vl">11,800</span></span></div>
+      <div class="row" style="--v:7200;--i:2"><span class="nm">桂花拿铁</span><span class="trk"><i class="hb"></i><span class="vl">7,200</span></span></div>
+      <div class="row" style="--v:3900;--i:3"><span class="nm">手冲</span><span class="trk"><i class="hb"></i><span class="vl">3,900</span></span></div>
+      <div class="row" style="--v:3100;--i:4"><span class="nm">热可可</span><span class="trk"><i class="hb"></i><span class="vl">3,100</span></span></div>
+    </figure>
+  </div>
+  <p class="say rv" style="--d:7">最简单的那杯，最耐喝。</p>
+  <i class="next"></i>
+</section>
+
+<!-- 04 桂花拿铁 -->
+<section class="pg gold" id="p4">
+  <div class="fx" id="petals"></div>
+  <div class="tag rv"><b>04</b>秋天</div>
+  <div class="mid">
+    <p class="lead rv" style="--d:1">9 月，桂花拿铁上新。<br>只卖一个秋天，就卖出</p>
+    <p class="hero rv" style="--d:2"><span class="big cnt" data-to="7200">7,200</span><span class="unit">杯</span></p>
+    <p class="sub rv" style="--d:3">秋季限定 9–11 月 · 单品销量排第三</p>
+    <figure class="fig rv" style="--d:4" aria-label="月营业额：8月64700元，9月71200元，10月78400元，11月82600元">
+      <p class="cap" style="margin-bottom:1.7rem">它在的那三个月，月营业额（元）一路往上</p>
+      <div class="cols" style="--max:82600;height:6.4rem">
+        <div class="col" style="--v:64700;--i:0"><i class="bar"></i><span class="top">64,700</span></div>
+        <div class="col hi" style="--v:71200;--i:2"><i class="bar"></i><span class="top">71,200</span></div>
+        <div class="col hi" style="--v:78400;--i:4"><i class="bar"></i><span class="top">78,400</span></div>
+        <div class="col hi" style="--v:82600;--i:6"><i class="bar"></i><span class="top">82,600</span></div>
+      </div>
+      <div class="xs" aria-hidden="true"><span>8月</span><span>9月 上新</span><span>10月</span><span>11月</span></div>
+    </figure>
+  </div>
+  <p class="say rv" style="--d:6">桂花落了。<br>明年秋天，再给你做。</p>
+  <i class="next"></i>
+</section>
+
+<!-- 05 时段 -->
+<section class="pg dawn" id="p5">
+  <div class="fx"><i class="sun"></i></div>
+  <div class="tag rv"><b>05</b>一天</div>
+  <div class="mid">
+    <p class="lead rv" style="--d:1">一天里，卖得最多的时段是</p>
+    <p class="hero rv" style="--d:2"><span class="big">9–12</span><span class="unit">点</span></p>
+    <p class="sub rv" style="--d:3">这三个小时，全年卖出 <b>16,800</b> 杯。</p>
+    <figure class="fig rv" style="--d:4" aria-label="各时段全年杯数：7到9点14200杯，9到12点16800杯，12到14点9800杯，14到18点13900杯，18到21点6620杯">
+      <p class="cap" style="margin-bottom:1.7rem">各时段全年杯数</p>
+      <div class="cols" style="--max:16800;height:7rem">
+        <div class="col" style="--v:14200;--i:0"><i class="bar"></i><span class="top">14,200</span></div>
+        <div class="col hi" style="--v:16800;--i:2"><i class="bar"></i><span class="top">16,800</span></div>
+        <div class="col" style="--v:9800;--i:4"><i class="bar"></i><span class="top">9,800</span></div>
+        <div class="col" style="--v:13900;--i:6"><i class="bar"></i><span class="top">13,900</span></div>
+        <div class="col" style="--v:6620;--i:8"><i class="bar"></i><span class="top">6,620</span></div>
+      </div>
+      <div class="xs" aria-hidden="true"><span>7–9点</span><span>9–12点</span><span>12–14点</span><span>14–18点</span><span>18–21点</span></div>
+    </figure>
+  </div>
+  <p class="say rv" style="--d:6">可最挤的，是早上 7–9 点：<br>两个小时，<b>14,200</b> 杯。<br>早安，赶路的人。</p>
+  <i class="next"></i>
+</section>
+
+<!-- 06 最忙的一天 -->
+<section class="pg terra" id="p6">
+  <div class="tag rv"><b>06</b>最忙</div>
+  <div class="mid">
+    <p class="lead rv" style="--d:1">这一年最忙的一天，是</p>
+    <div class="rv" style="--d:2"><div class="cal" role="img" aria-label="11月8日"><u>11月</u><strong>8</strong></div></div>
+    <p class="lead rv" style="--d:3">那天，我们卖出</p>
+    <p class="hero rv" style="--d:4"><span class="big cnt" data-to="412">412</span><span class="unit">杯</span></p>
+    <figure class="fig rv" style="--d:5;--max:412;margin-top:1.1rem" aria-label="这一天卖出412杯，平常一天约176杯">
+      <div class="row hi" style="--v:412;--i:0"><span class="nm">这一天</span><span class="trk"><i class="hb"></i><span class="vl">412</span></span></div>
+      <div class="row" style="--v:176.2;--i:1"><span class="nm">平常一天</span><span class="trk"><i class="hb"></i><span class="vl">约 176</span></span></div>
+    </figure>
+  </div>
+  <p class="say rv" style="--d:7">是平常一天的两倍多。<br>辛苦了，也谢谢那天来的每一位。</p>
+  <i class="next"></i>
+</section>
+
+<!-- 07 最晚打烊 -->
+<section class="pg night" id="p7">
+  <div class="fx">
+    <i class="moon"></i>
+    <i class="star b" style="left:12%;top:9%;--w:.2s"></i><i class="star" style="left:31%;top:15%;--w:1.1s"></i>
+    <i class="star" style="left:52%;top:7%;--w:.6s"></i><i class="star b" style="left:68%;top:19%;--w:1.7s"></i>
+    <i class="star" style="left:88%;top:31%;--w:.9s"></i><i class="star" style="left:7%;top:36%;--w:2.1s"></i>
+    <i class="star b" style="left:79%;top:47%;--w:.3s"></i><i class="star" style="left:93%;top:58%;--w:1.4s"></i>
+    <i class="star" style="left:61%;top:39%;--w:2.4s"></i><i class="star" style="left:18%;top:88%;--w:.7s"></i>
+    <i class="star b" style="left:86%;top:80%;--w:1.9s"></i><i class="star" style="left:44%;top:93%;--w:1.2s"></i>
+    <i class="star" style="left:70%;top:68%;--w:.1s"></i>
+  </div>
+  <div class="tag rv"><b>07</b>最晚</div>
+  <div class="mid">
+    <p class="lead rv" style="--d:1">7 月 19 日，世界杯决赛夜。<br>小店这一年最晚的一次打烊，是</p>
+    <div class="rv" style="--d:2">
+      <div class="clock" role="img" aria-label="时钟指向 0 点 40 分">
+        <i class="tk" style="--r:0deg"></i><i class="tk" style="--r:30deg"></i><i class="tk" style="--r:60deg"></i>
+        <i class="tk" style="--r:90deg"></i><i class="tk" style="--r:120deg"></i><i class="tk" style="--r:150deg"></i>
+        <i class="hand h"></i><i class="hand mn"></i>
+      </div>
+    </div>
+    <p class="hero rv" style="--d:3"><span class="pre">凌晨</span><span class="big">0:40</span></p>
+  </div>
+  <p class="say rv" style="--d:5">那一夜，灯亮过了零点。</p>
+  <i class="next"></i>
+</section>
+
+<!-- 08 雨天热可可 -->
+<section class="pg rain" id="p8">
+  <div class="fx" id="rain"></div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="mug" viewBox="0 0 40 36">
+    <path d="M29 11h3a5 5 0 0 1 0 10h-3" fill="none" stroke="#F3D3A6" stroke-width="3" stroke-linecap="round"/>
+    <path d="M4 5h26v15a11 11 0 0 1-11 11h-4a11 11 0 0 1-11-11z" fill="#F3D3A6"/>
+    <path d="M4 5h26v5H4z" fill="#8A5A3C"/>
+  </symbol></svg>
+  <div class="tag rv"><b>08</b>雨天</div>
+  <div class="mid">
+    <p class="lead rv" style="--d:1">一到下雨天，热可可就卖得特别好。<br>雨天的销量，是晴天的</p>
+    <p class="hero rv" style="--d:2"><span class="big cnt" data-to="2.3" data-dec="1">2.3</span><span class="unit">倍</span></p>
+    <figure class="fig rv" style="--d:3" role="img" aria-label="以晴天的热可可销量为 1，雨天是 2.3">
+      <p class="cap">把晴天的销量算作 1 杯</p>
+      <div class="mugs"><span class="nm">晴天</span><span class="mug" style="--i:0"><svg viewBox="0 0 40 36"><use href="#mug" xlink:href="#mug"/></svg></span><span class="vl">1</span></div>
+      <div class="mugs"><span class="nm" style="color:var(--ink);font-weight:700">雨天</span><span class="mug" style="--i:1"><svg viewBox="0 0 40 36"><use href="#mug" xlink:href="#mug"/></svg></span><span class="mug" style="--i:2"><svg viewBox="0 0 40 36"><use href="#mug" xlink:href="#mug"/></svg></span><span class="mug part" style="--i:3"><svg viewBox="0 0 40 36"><use href="#mug" xlink:href="#mug"/></svg></span><span class="vl">2.3</span></div>
+    </figure>
+    <p class="sub rv" style="--d:4;margin-top:1rem">热可可全年卖出 <b>3,100</b> 杯。</p>
+  </div>
+  <p class="say rv" style="--d:6">下雨也没关系，<br>进来捧一杯热的。</p>
+  <i class="next"></i>
+</section>
+
+<!-- 09 张阿姨 -->
+<section class="pg" id="p9">
+  <div class="tag rv"><b>09</b>常客</div>
+  <div class="mid">
+    <p class="lead rv" style="--d:1">来得最勤的客人，是<b>张阿姨</b>。<br>348 个营业日里，她来了</p>
+    <p class="hero rv" style="--d:2"><span class="big cnt" data-to="301">301</span><span class="unit">天</span></p>
+    <figure class="fig rv" style="--d:3" role="img" aria-label="348 个营业日里，张阿姨来了 301 天，没来 47 天">
+      <p class="cap">一个点，是一个营业日</p>
+      <div class="dots" id="dots" data-total="348" data-yes="301"></div>
+      <p class="lg round"><span>她来了<b>301</b>天</span><span>没来<b>47</b>天</span></p>
+    </figure>
+  </div>
+  <p class="say rv" style="--d:5">阿姨，谢谢你把这里，<br>当成每天都要来的地方。</p>
+  <i class="next"></i>
+</section>
+
+<!-- 10 会员 -->
+<section class="pg cocoa" id="p10">
+  <div class="tag rv"><b>10</b>朋友</div>
+  <div class="mid">
+    <p class="lead rv" style="--d:1">到今年，小店的会员一共有</p>
+    <p class="hero rv" style="--d:2"><span class="big cnt" data-to="2140">2,140</span><span class="unit">位</span></p>
+    <figure class="fig rv" style="--d:3" role="img" aria-label="2140 位会员里，今年新增 860 位，往年的老朋友 1280 位">
+      <div class="seg tall"><i style="width:40.19%">860</i><i style="width:59.81%">1,280</i></div>
+      <p class="lg tall"><span>今年新增</span><span>往年就在的老朋友</span></p>
+    </figure>
+    <p class="sub rv" style="--d:4;margin-top:1rem">每 5 位里，约有 2 位是今年才认识的。</p>
+  </div>
+  <p class="say rv" style="--d:6">新朋友，很高兴认识你。<br>老朋友，谢谢你还在。</p>
+  <i class="next"></i>
+</section>
+
+<!-- 小票 -->
+<section class="pg dark end" id="p11">
+  <div class="rc-wrap rv" style="--d:1">
+    <div class="rc">
+      <h1>2026 年度小票</h1>
+      <p class="hd">社区咖啡小店 · 营业 348 天</p>
+      <hr>
+      <p class="li"><span>做了咖啡</span><em><b>61,320</b> 杯</em></p>
+      <p class="li"><span>全年营业额</span><em><b>756,200</b> 元</em></p>
+      <p class="li"><span>会员</span><em><b>2,140</b> 位</em></p>
+      <p class="li in"><span>其中今年新增</span><em><b>860</b> 位</em></p>
+      <p class="li"><span>卖得最好</span><em>拿铁 <b>15,400</b> 杯</em></p>
+      <p class="li"><span>秋季限定</span><em>桂花拿铁 <b>7,200</b> 杯</em></p>
+      <p class="li"><span>最忙的一天</span><em>11月8日 <b>412</b> 杯</em></p>
+      <p class="li"><span>最晚打烊</span><em>7月19日 凌晨 <b>0:40</b></em></p>
+      <p class="li"><span>最勤的客人</span><em>张阿姨 <b>301</b> 天</em></p>
+      <hr>
+      <p class="sum"><span>合计</span><span>一整年的谢谢</span></p>
+      <p class="bye">2027，继续给你做咖啡。</p>
+      <div class="code" aria-hidden="true"></div>
+    </div>
+    <svg class="zz" height="8" aria-hidden="true"><defs><pattern id="zz" width="12" height="8" patternUnits="userSpaceOnUse"><path d="M0 0L6 8L12 0Z" fill="#F8F1E4"/></pattern></defs><rect width="100%" height="8" fill="url(#zz)"/></svg>
+  </div>
+  <p class="acts rv" style="--d:3">截个图，发朋友圈<button type="button" id="again">再看一遍</button></p>
+  <p class="src rv" style="--d:4">数字来自小店 2026 年经营数据；全年营业额、日均杯数、歇业天数等为据此加总或换算。</p>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var d=document, root=d.documentElement, deck=d.getElementById('deck');
+  var pgs=[].slice.call(d.querySelectorAll('.pg'));
+  var calm=window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+  root.className+=' js';
+
+  function fmt(n,dec){
+    var p=n.toFixed(dec).split('.');
+    p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,',');
+    return p.join('.');
+  }
+
+  /* 点阵：348 个营业日，前 301 个点亮 */
+  var dots=d.getElementById('dots');
+  if(dots){
+    var total=+dots.getAttribute('data-total'), yes=+dots.getAttribute('data-yes'), h='';
+    for(var i=0;i<total;i++) h+= i<yes ? '<i class="y" style="--i:'+i+'"></i>' : '<i></i>';
+    dots.innerHTML=h;
+  }
+
+  /* 桂花 & 雨丝：纯装饰 */
+  var petals=d.getElementById('petals');
+  if(petals && !calm){
+    var P=[[6,9,0,'#FFF4CC'],[19,12,-4,'#FFE08A'],[33,10,-7,'#FFF4CC'],[47,13,-2,'#FBD46A'],[58,9.5,-5.5,'#FFF4CC'],
+           [71,11,-8.5,'#FFE08A'],[83,10.5,-1,'#FFF4CC'],[92,12.5,-6.5,'#FBD46A'],[26,14,-10,'#FFF4CC'],[65,13.5,-11.5,'#FFE08A']], s='';
+    P.forEach(function(p){
+      s+='<i class="petal" style="left:'+p[0]+'%;--t:'+p[1]+'s;--w:'+p[2]+'s"><svg viewBox="0 0 20 20"><g fill="'+p[3]+'">'+
+         '<ellipse cx="10" cy="5" rx="3.4" ry="4.6"/><ellipse cx="10" cy="15" rx="3.4" ry="4.6"/>'+
+         '<ellipse cx="5" cy="10" rx="4.6" ry="3.4"/><ellipse cx="15" cy="10" rx="4.6" ry="3.4"/></g>'+
+         '<circle cx="10" cy="10" r="1.6" fill="#D9831F"/></svg></i>';
+    });
+    petals.innerHTML=s;
+  }
+  var rain=d.getElementById('rain');
+  if(rain && !calm){
+    var r='';
+    for(var k=0;k<22;k++){
+      r+='<i class="drop" style="left:'+((k*37+11)%104)+'%;--t:'+(1.05+(k*7%10)/14).toFixed(2)+'s;--w:-'+((k*13%20)/10).toFixed(1)+'s"></i>';
+    }
+    rain.innerHTML=r;
+  }
+
+  /* 大数字滚动：终点永远是页面里写好的那个数 */
+  function count(el){
+    var fin=el.getAttribute('data-final')||el.textContent;
+    el.setAttribute('data-final',fin);
+    if(calm || !window.requestAnimationFrame){el.textContent=fin;return;}
+    var to=parseFloat(el.getAttribute('data-to')), dec=+(el.getAttribute('data-dec')||0), t0=null, dur=1500;
+    el.textContent=fmt(0,dec);
+    function step(t){
+      if(t0===null) t0=t;
+      var k=Math.min(1,(t-t0)/dur), e=1-Math.pow(1-k,4);
+      el.textContent = k<1 ? fmt(to*e,dec) : fin;
+      if(k<1) requestAnimationFrame(step);
+    }
+    setTimeout(function(){requestAnimationFrame(step);},260);
+  }
+  function enter(pg){
+    if(pg.className.indexOf(' on')<0){
+      pg.className+=' on';
+      [].forEach.call(pg.querySelectorAll('.cnt'),count);
+    }
+  }
+  function live(pg,yes){
+    var has=/(^| )live( |$)/.test(pg.className);
+    if(yes && !has) pg.className+=' live';
+    if(!yes && has) pg.className=pg.className.replace(/(^| )live( |$)/,' ').replace(/\s+$/,'');
+  }
+
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){
+      es.forEach(function(e){
+        if(e.isIntersecting && e.intersectionRatio>=.5) enter(e.target);
+        live(e.target, e.isIntersecting);
+      });
+    },{root:deck,threshold:[0,.5]});
+    pgs.forEach(function(p){io.observe(p);});
+  }else{
+    pgs.forEach(function(p){enter(p);live(p,true);});
+  }
+
+  /* 月度柱子：点一下看数 */
+  var months=d.getElementById('months'), read=d.getElementById('read');
+  if(months && read){
+    months.addEventListener('click',function(ev){
+      var c=ev.target;
+      while(c && c!==months && !(c.getAttribute && c.getAttribute('data-m'))) c=c.parentNode;
+      if(!c || c===months) return;
+      [].forEach.call(months.children,function(x){x.className=x.className.replace(/ sel/g,'');});
+      c.className+=' sel';
+      var v=+c.style.getPropertyValue('--v'), n=c.getAttribute('data-n');
+      read.innerHTML=c.getAttribute('data-m')+' · <b>'+fmt(v,0)+'</b> 元'+(n?'（'+n+'）':'');
+    });
+  }
+
+  /* 键盘翻页（电脑上看时） */
+  function go(n){
+    var h=deck.clientHeight, i=Math.round(deck.scrollTop/h)+n;
+    i=Math.max(0,Math.min(pgs.length-1,i));
+    try{deck.scrollTo({top:i*h,behavior:calm?'auto':'smooth'});}catch(e){deck.scrollTop=i*h;}
+  }
+  d.addEventListener('keydown',function(e){
+    var k=e.key;
+    if(e.target && e.target.tagName==='BUTTON') return;
+    if(k==='ArrowDown'||k==='PageDown'||k===' '){e.preventDefault();go(1);}
+    else if(k==='ArrowUp'||k==='PageUp'){e.preventDefault();go(-1);}
+    else if(k==='Home'){e.preventDefault();go(-99);}
+    else if(k==='End'){e.preventDefault();go(99);}
+  });
+
+  /* 再看一遍 */
+  var again=d.getElementById('again');
+  if(again) again.addEventListener('click',function(){
+    pgs.forEach(function(p){p.className=p.className.replace(/ on( |$)/,'$1');});
+    deck.scrollTop=0;
+  });
+
+  /* 微信里锁住字号，避免系统“调整字体”把版面撑破 */
+  function lockFont(){
+    try{
+      WeixinJSBridge.invoke('setFontSizeCallback',{fontSize:0});
+      WeixinJSBridge.on('menu:setfont',function(){WeixinJSBridge.invoke('setFontSizeCallback',{fontSize:0});});
+    }catch(e){}
+  }
+  if(typeof WeixinJSBridge==='object' && typeof WeixinJSBridge.invoke==='function') lockFont();
+  else d.addEventListener('WeixinJSBridgeReady',lockFont,false);
+})();
+</script>
+</body>
+</html>

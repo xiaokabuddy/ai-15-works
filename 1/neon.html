@@ -1,0 +1,2249 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>深夜拉面摊 · 3D 微缩景</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(ellipse at 50% 44%, #11182c 0%, #090d18 48%, #04060c 100%);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      color: #e8decb;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #stage:active {
+      cursor: grabbing;
+    }
+
+    #hud {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: max(18px, env(safe-area-inset-bottom, 18px));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: none;
+      gap: 6px;
+      z-index: 10;
+      transition: opacity 0.8s ease;
+    }
+
+    .title-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: rgba(10, 14, 24, 0.48);
+      border: 1px solid rgba(255, 206, 142, 0.16);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    .title-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #ff9c47;
+      box-shadow: 0 0 10px #ff8a2a, 0 0 4px #ffd79e;
+      animation: pulseDot 2.8s ease-in-out infinite;
+    }
+
+    .title-text {
+      font-size: 13px;
+      letter-spacing: 0.22em;
+      color: rgba(247, 234, 212, 0.88);
+      font-weight: 500;
+      padding-left: 0.18em;
+    }
+
+    .hint-text {
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      color: rgba(196, 208, 232, 0.45);
+      transition: opacity 0.9s ease;
+    }
+
+    .hint-text.faded {
+      opacity: 0;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 0.72; transform: scale(0.95); }
+      50% { opacity: 1; transform: scale(1.18); }
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="stage"></div>
+  <div id="hud">
+    <div class="title-pill">
+      <span class="title-dot"></span>
+      <span class="title-text">深夜拉面摊</span>
+    </div>
+    <div class="hint-text" id="hint">拖拽旋转 · 双指或滚轮缩放</div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+    // =========================================================
+    // 1. RENDERER, SCENE, CAMERA & CONTROLS
+    // =========================================================
+    const stage = document.getElementById('stage');
+    const hintEl = document.getElementById('hint');
+
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      alpha: true,
+      powerPreference: 'high-performance'
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.14;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    stage.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(
+      34,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      80
+    );
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.055;
+    controls.enablePan = false;
+    controls.minDistance = 4.6;
+    controls.maxDistance = 14.5;
+    controls.minPolarAngle = 0.24;
+    controls.maxPolarAngle = Math.PI * 0.505;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 0.42;
+    controls.target.set(0, 1.48, 0);
+
+    function applyResponsiveCamera(isInit = false) {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const aspect = w / h;
+      camera.aspect = aspect;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+
+      if (isInit) {
+        // Pull back cleanly on narrow mobile portrait screens so the whole figurine fits
+        const scaleDist = aspect < 0.72 ? 1.42 : aspect < 1.0 ? 1.22 : 1.0;
+        camera.position.set(3.9 * scaleDist, 2.75 * scaleDist, 5.45 * scaleDist);
+        controls.minDistance = 4.3 * Math.min(scaleDist, 1.2);
+        controls.maxDistance = 13.0 * scaleDist;
+        controls.update();
+      }
+    }
+    applyResponsiveCamera(true);
+
+    let hasInteracted = false;
+    controls.addEventListener('start', () => {
+      if (!hasInteracted) {
+        hasInteracted = true;
+        controls.autoRotate = false;
+        hintEl.classList.add('faded');
+      }
+    });
+
+    window.addEventListener('resize', () => applyResponsiveCamera(false));
+
+    // =========================================================
+    // 2. PROCEDURAL ENVIRONMENT MAP (STUDIO NIGHT + SOFTBOXES)
+    // =========================================================
+    function createStudioNightEnv() {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+
+      // Deep night gradient
+      const bg = ctx.createLinearGradient(0, 0, 0, 256);
+      bg.addColorStop(0.0, '#131d38');
+      bg.addColorStop(0.35, '#0b1224');
+      bg.addColorStop(0.55, '#090b12');
+      bg.addColorStop(0.75, '#19110a');
+      bg.addColorStop(1.0, '#090706');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 512, 256);
+
+      // Soft studio curved reflection strips for realistic glass dome highlights
+      function drawSoftStrip(x, y, w, h, color, alpha) {
+        ctx.save();
+        const grad = ctx.createRadialGradient(x + w * 0.5, y + h * 0.5, 2, x + w * 0.5, y + h * 0.5, Math.max(w, h) * 0.65);
+        grad.addColorStop(0, color);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = grad;
+        ctx.fillRect(x - w, y - h, w * 3, h * 3);
+        ctx.restore();
+      }
+
+      // Cool moonlight studio strip on upper left
+      drawSoftStrip(90, 28, 36, 108, '#cde0ff', 0.92);
+      // Thin crisp highlight on right side
+      drawSoftStrip(355, 42, 20, 92, '#b9d4ff', 0.72);
+      // Warm ambient bounce strips near horizon
+      drawSoftStrip(220, 128, 120, 44, '#ffae5a', 0.45);
+      drawSoftStrip(430, 132, 70, 34, '#ff9445', 0.35);
+      // Faint overhead dome highlight
+      drawSoftStrip(256, 12, 160, 26, '#8bb0ec', 0.42);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.mapping = THREE.EquirectangularReflectionMapping;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const envRT = pmrem.fromEquirectangular(tex);
+      tex.dispose();
+      pmrem.dispose();
+      return envRT.texture;
+    }
+
+    scene.environment = createStudioNightEnv();
+
+    // =========================================================
+    // 3. PROCEDURAL CANVAS TEXTURE GENERATORS
+    // =========================================================
+    function makeCanvasTexture(w, h, drawFn, { repeatX = 1, repeatY = 1, srgb = true } = {}) {
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext('2d');
+      drawFn(ctx, w, h);
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(repeatX, repeatY);
+      tex.anisotropy = 4;
+      if (srgb) tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    // Warm Japanese cedar/hinoki wood planks
+    const woodPlankTex = makeCanvasTexture(512, 512, (ctx, w, h) => {
+      ctx.fillStyle = '#8d5b34';
+      ctx.fillRect(0, 0, w, h);
+
+      const planks = 8;
+      const pw = w / planks;
+      for (let i = 0; i < planks; i++) {
+        const shade = (i % 3 - 1) * 10 + (Math.sin(i * 4.7) * 7);
+        const r = Math.min(255, Math.max(0, 142 + shade));
+        const g = Math.min(255, Math.max(0, 92 + shade * 0.72));
+        const b = Math.min(255, Math.max(0, 52 + shade * 0.5));
+        ctx.fillStyle = `rgb(${r|0},${g|0},${b|0})`;
+        ctx.fillRect(i * pw + 1, 0, pw - 2, h);
+
+        // Wood grain fibers
+        for (let f = 0; f < 36; f++) {
+          const fx = i * pw + 3 + ((f * 19 + i * 11) % (pw - 6));
+          ctx.strokeStyle = f % 2 === 0 ? 'rgba(55,30,12,0.16)' : 'rgba(220,168,108,0.10)';
+          ctx.lineWidth = 1 + (f % 2);
+          ctx.beginPath();
+          ctx.moveTo(fx, 0);
+          for (let y = 0; y <= h; y += 32) {
+            ctx.lineTo(fx + Math.sin(y * 0.025 + i + f) * 2.2, y);
+          }
+          ctx.stroke();
+        }
+        // Plank groove
+        ctx.fillStyle = 'rgba(28,15,6,0.62)';
+        ctx.fillRect(i * pw, 0, 2.2, h);
+      }
+    });
+
+    // Dark walnut wood for figurine pedestal
+    const walnutTex = makeCanvasTexture(512, 256, (ctx, w, h) => {
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, '#3a2216');
+      grad.addColorStop(0.5, '#2b180f');
+      grad.addColorStop(1, '#20110a');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 90; i++) {
+        const y = (i / 90) * h;
+        ctx.strokeStyle = i % 3 === 0 ? 'rgba(98,58,34,0.18)' : 'rgba(12,6,3,0.22)';
+        ctx.lineWidth = 1.2 + (i % 3);
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        for (let x = 0; x <= w; x += 32) {
+          ctx.lineTo(x, y + Math.sin(x * 0.02 + i * 0.7) * 3.5);
+        }
+        ctx.stroke();
+      }
+    });
+
+    // Wet nighttime stone paving + roughness map (puddles!)
+    function createCobbleTextures() {
+      const size = 512;
+      const colCanvas = document.createElement('canvas');
+      colCanvas.width = size; colCanvas.height = size;
+      const cCtx = colCanvas.getContext('2d');
+
+      const roughCanvas = document.createElement('canvas');
+      roughCanvas.width = size; roughCanvas.height = size;
+      const rCtx = roughCanvas.getContext('2d');
+
+      const bumpCanvas = document.createElement('canvas');
+      bumpCanvas.width = size; bumpCanvas.height = size;
+      const bCtx = bumpCanvas.getContext('2d');
+
+      // Dark mortar
+      cCtx.fillStyle = '#181c24';
+      cCtx.fillRect(0, 0, size, size);
+      rCtx.fillStyle = '#d0d0d0';
+      rCtx.fillRect(0, 0, size, size);
+      bCtx.fillStyle = '#202020';
+      bCtx.fillRect(0, 0, size, size);
+
+      // Stone slabs grid (staggered Japanese alley flagstones)
+      const rows = 9;
+      const rowH = size / rows;
+      let seed = 137;
+      const rand = () => {
+        seed = (seed * 16807) % 2147483647;
+        return (seed - 1) / 2147483646;
+      };
+
+      function fillRoundedRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      for (let r = 0; r < rows; r++) {
+        const cols = 6;
+        const offset = (r % 2) * (size / cols) * 0.5;
+        const colW = size / cols;
+        for (let c = -1; c <= cols; c++) {
+          const x = c * colW + offset + 3;
+          const y = r * rowH + 3;
+          const w = colW - 6;
+          const h = rowH - 6;
+          const v = 34 + Math.floor(rand() * 24);
+          const warm = Math.floor(rand() * 10);
+          cCtx.fillStyle = `rgb(${v + warm}, ${v + 4 + warm * 0.4}, ${v + 12})`;
+          fillRoundedRect(cCtx, x, y, w, h, 5);
+
+          // Slight stone speckle
+          for (let s = 0; s < 14; s++) {
+            cCtx.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.12)';
+            cCtx.fillRect(x + rand() * w, y + rand() * h, 3, 3);
+          }
+
+          const rv = 155 + Math.floor(rand() * 55);
+          rCtx.fillStyle = `rgb(${rv},${rv},${rv})`;
+          fillRoundedRect(rCtx, x, y, w, h, 5);
+
+          const bv = 165 + Math.floor(rand() * 45);
+          bCtx.fillStyle = `rgb(${bv},${bv},${bv})`;
+          fillRoundedRect(bCtx, x, y, w, h, 5);
+        }
+      }
+
+      // Glossy damp puddles in front of the cart and near cat (low roughness = bright reflection of lanterns!)
+      const puddles = [
+        { x: 295, y: 345, rx: 68, ry: 46 },
+        { x: 182, y: 372, rx: 48, ry: 32 },
+        { x: 356, y: 270, rx: 38, ry: 28 }
+      ];
+      for (const p of puddles) {
+        const gR = rCtx.createRadialGradient(p.x, p.y, 4, p.x, p.y, p.rx);
+        gR.addColorStop(0, 'rgba(18,18,18,0.96)');
+        gR.addColorStop(0.68, 'rgba(32,32,32,0.85)');
+        gR.addColorStop(1, 'rgba(180,180,180,0)');
+        rCtx.save();
+        rCtx.translate(p.x, p.y);
+        rCtx.scale(1, p.ry / p.rx);
+        rCtx.translate(-p.x, -p.y);
+        rCtx.fillStyle = gR;
+        rCtx.beginPath();
+        rCtx.arc(p.x, p.y, p.rx, 0, Math.PI * 2);
+        rCtx.fill();
+        rCtx.restore();
+
+        // Darken wet stone slightly
+        const gC = cCtx.createRadialGradient(p.x, p.y, 4, p.x, p.y, p.rx);
+        gC.addColorStop(0, 'rgba(8,12,20,0.45)');
+        gC.addColorStop(1, 'rgba(8,12,20,0)');
+        cCtx.save();
+        cCtx.translate(p.x, p.y);
+        cCtx.scale(1, p.ry / p.rx);
+        cCtx.translate(-p.x, -p.y);
+        cCtx.fillStyle = gC;
+        cCtx.beginPath();
+        cCtx.arc(p.x, p.y, p.rx, 0, Math.PI * 2);
+        cCtx.fill();
+        cCtx.restore();
+      }
+
+      const map = new THREE.CanvasTexture(colCanvas);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.anisotropy = 4;
+      const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+      roughnessMap.anisotropy = 4;
+      const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+      bumpMap.anisotropy = 4;
+      return { map, roughnessMap, bumpMap };
+    }
+    const cobbleMaps = createCobbleTextures();
+
+    // Lantern translucent paper texture with ribs & kanji
+    function createLanternTexture(chars, baseHue = 'red') {
+      return makeCanvasTexture(512, 256, (ctx, w, h) => {
+        const grad = ctx.createLinearGradient(0, 0, 0, h);
+        if (baseHue === 'red') {
+          grad.addColorStop(0.0, '#8d1e12');
+          grad.addColorStop(0.22, '#e3481d');
+          grad.addColorStop(0.5, '#ff9c38');
+          grad.addColorStop(0.78, '#e3481d');
+          grad.addColorStop(1.0, '#801a10');
+        } else {
+          grad.addColorStop(0.0, '#b56e22');
+          grad.addColorStop(0.25, '#f6b84b');
+          grad.addColorStop(0.5, '#fff0b2');
+          grad.addColorStop(0.75, '#f2ad40');
+          grad.addColorStop(1.0, '#a35d1b');
+        }
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Paper grain
+        for (let i = 0; i < 600; i++) {
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(255,245,210,0.06)' : 'rgba(90,25,10,0.05)';
+          ctx.fillRect(Math.random() * w, Math.random() * h, 10, 1.5);
+        }
+
+        // Horizontal bamboo ribs
+        for (let r = 1; r < 10; r++) {
+          const y = (r / 10) * h;
+          ctx.strokeStyle = 'rgba(55, 16, 8, 0.42)';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(w, y);
+          ctx.stroke();
+        }
+
+        // Calligraphy on front and back sides
+        ctx.fillStyle = '#240b06';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = 'bold 54px "Hiragino Mincho ProN", "Songti SC", "STSong", serif';
+        const centers = [w * 0.25, w * 0.75];
+        for (const cx of centers) {
+          if (chars.length === 2) {
+            ctx.fillText(chars[0], cx, h * 0.36);
+            ctx.fillText(chars[1], cx, h * 0.67);
+          } else {
+            ctx.fillText(chars, cx, h * 0.52);
+          }
+        }
+      });
+    }
+
+    // Noren fabric panel texture
+    function createNorenTexture(char, hasSeal = false) {
+      return makeCanvasTexture(256, 320, (ctx, w, h) => {
+        // Rich indigo woven cloth
+        const grad = ctx.createLinearGradient(0, 0, 0, h);
+        grad.addColorStop(0, '#192742');
+        grad.addColorStop(0.5, '#1f3154');
+        grad.addColorStop(1, '#16223b');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Subtle linen weave
+        ctx.strokeStyle = 'rgba(255,255,255,0.035)';
+        ctx.lineWidth = 1;
+        for (let x = 0; x < w; x += 6) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+        }
+        for (let y = 0; y < h; y += 6) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+        }
+
+        // Cream horizontal border line near bottom
+        ctx.fillStyle = 'rgba(245, 232, 206, 0.22)';
+        ctx.fillRect(14, h - 22, w - 28, 3);
+
+        // Crisp brush kanji in cream white
+        ctx.fillStyle = '#f4ead5';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = 'bold 118px "Hiragino Mincho ProN", "Songti SC", "STSong", serif';
+        ctx.fillText(char, w * 0.5, h * 0.5);
+
+        if (hasSeal) {
+          ctx.fillStyle = '#c8392b';
+          ctx.fillRect(w - 58, h - 72, 30, 30);
+          ctx.fillStyle = '#f4ead5';
+          ctx.font = 'bold 17px serif';
+          ctx.fillText('味', w - 43, h - 56);
+        }
+      });
+    }
+
+    // Wooden menu plaque texture
+    function createMenuPlaqueTexture(text) {
+      return makeCanvasTexture(128, 320, (ctx, w, h) => {
+        ctx.fillStyle = '#cfa06b';
+        ctx.fillRect(0, 0, w, h);
+        for (let i = 0; i < 20; i++) {
+          ctx.strokeStyle = 'rgba(92,54,24,0.14)';
+          ctx.beginPath();
+          ctx.moveTo(i * 6.5, 0);
+          ctx.lineTo(i * 6.5, h);
+          ctx.stroke();
+        }
+        ctx.strokeStyle = '#5a3519';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(4, 4, w - 8, h - 8);
+
+        ctx.fillStyle = '#23130a';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = 'bold 54px "Hiragino Mincho ProN", "Songti SC", serif';
+        const chars = [...text];
+        chars.forEach((ch, idx) => {
+          const y = h * (0.28 + idx * (0.48 / Math.max(1, chars.length - 1)));
+          ctx.fillText(ch, w * 0.5, chars.length === 1 ? h * 0.5 : y);
+        });
+      });
+    }
+
+    // Brass figurine nameplate texture
+    const nameplateTex = makeCanvasTexture(512, 128, (ctx, w, h) => {
+      const grad = ctx.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, '#c89e52');
+      grad.addColorStop(0.35, '#e8c77b');
+      grad.addColorStop(0.65, '#b6893e');
+      grad.addColorStop(1, '#dfc074');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = '#473012';
+      ctx.lineWidth = 5;
+      ctx.strokeRect(10, 10, w - 20, h - 20);
+
+      // Corner rivets
+      ctx.fillStyle = '#65461b';
+      for (const [rx, ry] of [[24, 24], [w - 24, 24], [24, h - 24], [w - 24, h - 24]]) {
+        ctx.beginPath();
+        ctx.arc(rx, ry, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = '#2b1b08';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = 'bold 42px "Hiragino Mincho ProN", "Songti SC", serif';
+      ctx.fillText('深 夜 拉 麺 · 屋 台', w * 0.5, h * 0.52);
+    });
+
+    // Soft organic steam puff texture
+    const steamTex = makeCanvasTexture(128, 128, (ctx, w, h) => {
+      ctx.clearRect(0, 0, w, h);
+      const puffs = [
+        [64, 64, 52, 0.34],
+        [48, 56, 34, 0.22],
+        [78, 60, 32, 0.22],
+        [62, 48, 30, 0.2],
+        [64, 74, 30, 0.16]
+      ];
+      for (const [px, py, pr, alpha] of puffs) {
+        const g = ctx.createRadialGradient(px, py, 2, px, py, pr);
+        g.addColorStop(0, `rgba(255, 246, 234, ${alpha})`);
+        g.addColorStop(0.5, `rgba(240, 232, 224, ${alpha * 0.55})`);
+        g.addColorStop(1, 'rgba(230, 226, 226, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(px, py, pr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+
+    // Soft warm glow sprite texture (for lantern halos & bulb bloom)
+    const glowTex = makeCanvasTexture(128, 128, (ctx, w, h) => {
+      const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+      g.addColorStop(0.0, 'rgba(255, 235, 190, 0.95)');
+      g.addColorStop(0.22, 'rgba(255, 165, 75, 0.55)');
+      g.addColorStop(0.55, 'rgba(255, 102, 32, 0.18)');
+      g.addColorStop(1.0, 'rgba(255, 80, 20, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    });
+
+    // Broth surface texture
+    const brothTex = makeCanvasTexture(256, 256, (ctx, w, h) => {
+      const g = ctx.createRadialGradient(128, 128, 8, 128, 128, 128);
+      g.addColorStop(0, '#eab05c');
+      g.addColorStop(0.65, '#c77f2f');
+      g.addColorStop(1, '#854c18');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+      // Golden oil droplets
+      for (let i = 0; i < 42; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const r = Math.random() * 104;
+        const x = 128 + Math.cos(a) * r;
+        const y = 128 + Math.sin(a) * r;
+        ctx.fillStyle = 'rgba(255, 224, 145, 0.42)';
+        ctx.beginPath();
+        ctx.arc(x, y, 2 + Math.random() * 6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Chopped green onions floating
+      for (let i = 0; i < 20; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const r = Math.random() * 88;
+        ctx.strokeStyle = '#5ca342';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(128 + Math.cos(a) * r, 128 + Math.sin(a) * r, 3.5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    });
+
+    // Narutomaki (fish cake swirl) texture
+    const narutoTex = makeCanvasTexture(128, 128, (ctx, w, h) => {
+      ctx.fillStyle = '#fff9f2';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#f27c93';
+      ctx.lineWidth = 8;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (let t = 0; t < Math.PI * 4.4; t += 0.15) {
+        const rad = t * 3.1;
+        const x = 64 + Math.cos(t) * rad;
+        const y = 64 + Math.sin(t) * rad;
+        if (t === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    });
+
+    // =========================================================
+    // 4. SHARED MATERIALS
+    // =========================================================
+    const matWoodCart = new THREE.MeshStandardMaterial({
+      map: woodPlankTex,
+      roughness: 0.72,
+      metalness: 0.04
+    });
+
+    const matWoodCounter = new THREE.MeshStandardMaterial({
+      color: 0xc58a54,
+      map: woodPlankTex,
+      roughness: 0.46,
+      metalness: 0.05
+    });
+
+    const matWoodDark = new THREE.MeshStandardMaterial({
+      color: 0x4b2f1c,
+      roughness: 0.78,
+      metalness: 0.05
+    });
+
+    const matIron = new THREE.MeshStandardMaterial({
+      color: 0x262930,
+      roughness: 0.52,
+      metalness: 0.78
+    });
+
+    const matSteel = new THREE.MeshStandardMaterial({
+      color: 0xcfd6de,
+      roughness: 0.26,
+      metalness: 0.88
+    });
+
+    const matBrass = new THREE.MeshStandardMaterial({
+      color: 0xd9b162,
+      roughness: 0.32,
+      metalness: 0.86
+    });
+
+    const matRoof = new THREE.MeshStandardMaterial({
+      color: 0x242a34,
+      roughness: 0.68,
+      metalness: 0.25
+    });
+
+    // =========================================================
+    // 5. ROOT DIORAMA GROUP
+    // =========================================================
+    const diorama = new THREE.Group();
+    scene.add(diorama);
+
+    // Subtle dark tabletop contact shadow underneath the pedestal
+    const deskShadowTex = makeCanvasTexture(256, 256, (ctx, w, h) => {
+      const g = ctx.createRadialGradient(128, 128, 30, 128, 128, 126);
+      g.addColorStop(0.0, 'rgba(0, 0, 0, 0.82)');
+      g.addColorStop(0.55, 'rgba(2, 4, 10, 0.56)');
+      g.addColorStop(0.82, 'rgba(8, 12, 24, 0.16)');
+      g.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    });
+    const deskShadow = new THREE.Mesh(
+      new THREE.PlaneGeometry(7.2, 7.2),
+      new THREE.MeshBasicMaterial({ map: deskShadowTex, transparent: true, depthWrite: false })
+    );
+    deskShadow.rotation.x = -Math.PI / 2;
+    deskShadow.position.y = -0.585;
+    diorama.add(deskShadow);
+
+    // =========================================================
+    // 6. CIRCULAR FIGURINE PEDESTAL & WET ALLEY GROUND
+    // =========================================================
+    const baseGroup = new THREE.Group();
+    diorama.add(baseGroup);
+
+    // Turned wooden pedestal profile via LatheGeometry
+    const pedestalPts = [
+      new THREE.Vector2(0.001, -0.58),
+      new THREE.Vector2(2.38, -0.58),
+      new THREE.Vector2(2.44, -0.54),
+      new THREE.Vector2(2.44, -0.42),
+      new THREE.Vector2(2.36, -0.34),
+      new THREE.Vector2(2.34, -0.18),
+      new THREE.Vector2(2.26, -0.09),
+      new THREE.Vector2(2.26, -0.02),
+      new THREE.Vector2(2.19, -0.02), // groove for glass cloche
+      new THREE.Vector2(2.19, -0.06),
+      new THREE.Vector2(2.12, -0.06),
+      new THREE.Vector2(2.12, 0.0),
+      new THREE.Vector2(0.001, 0.0)
+    ];
+    const pedestalGeo = new THREE.LatheGeometry(pedestalPts, 80);
+    const pedestalMat = new THREE.MeshStandardMaterial({
+      map: walnutTex,
+      roughness: 0.36,
+      metalness: 0.08
+    });
+    const pedestal = new THREE.Mesh(pedestalGeo, pedestalMat);
+    pedestal.receiveShadow = true;
+    pedestal.castShadow = true;
+    baseGroup.add(pedestal);
+
+    // Brushed brass decorative ring tucked in the cloche groove
+    const brassRing = new THREE.Mesh(
+      new THREE.TorusGeometry(2.195, 0.024, 14, 96),
+      matBrass
+    );
+    brassRing.rotation.x = Math.PI / 2;
+    brassRing.position.y = -0.025;
+    baseGroup.add(brassRing);
+
+    // Curved brass collectible nameplate on the front bevel of the pedestal
+    const plateAngle = 0.42;
+    const plateGeo = new THREE.CylinderGeometry(2.39, 2.41, 0.20, 32, 1, true, -plateAngle / 2, plateAngle);
+    const plateMat = new THREE.MeshStandardMaterial({
+      map: nameplateTex,
+      roughness: 0.32,
+      metalness: 0.78
+    });
+    const nameplate = new THREE.Mesh(plateGeo, plateMat);
+    nameplate.position.y = -0.27;
+    baseGroup.add(nameplate);
+
+    // Stone-paved alley ground disc inside the cloche
+    const groundGeo = new THREE.CylinderGeometry(2.11, 2.12, 0.08, 72);
+    const groundMat = new THREE.MeshStandardMaterial({
+      map: cobbleMaps.map,
+      roughnessMap: cobbleMaps.roughnessMap,
+      roughness: 0.92,
+      bumpMap: cobbleMaps.bumpMap,
+      bumpScale: 0.022,
+      metalness: 0.08
+    });
+    const ground = new THREE.Mesh(groundGeo, groundMat);
+    ground.position.y = 0.02;
+    ground.receiveShadow = true;
+    baseGroup.add(ground);
+
+    // Subtle tiny alley drain grate near the front-left edge
+    const grateGroup = new THREE.Group();
+    grateGroup.position.set(-1.32, 0.062, 0.95);
+    grateGroup.rotation.y = 0.48;
+    const grateFrame = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.014, 0.22), matIron);
+    grateGroup.add(grateFrame);
+    for (let i = -3; i <= 3; i++) {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.018, 0.19), matIron);
+      bar.position.x = i * 0.045;
+      grateGroup.add(bar);
+    }
+    baseGroup.add(grateGroup);
+
+    // Scattered fallen golden ginkgo leaves for miniature autumn-night charm
+    const leafMat = new THREE.MeshStandardMaterial({
+      color: 0xd99b2e,
+      roughness: 0.65,
+      side: THREE.DoubleSide
+    });
+    const leafCoords = [
+      [-1.18, 0.85, 0.4], [-0.95, 1.25, 1.6], [0.75, 1.38, 2.3],
+      [1.42, 0.22, 0.9], [1.28, -0.45, 2.8], [-1.52, -0.35, 1.2],
+      [0.22, 1.56, 0.2], [1.58, 0.68, 1.9]
+    ];
+    for (const [lx, lz, lrot] of leafCoords) {
+      const leaf = new THREE.Mesh(new THREE.CircleGeometry(0.048, 5), leafMat);
+      leaf.rotation.x = -Math.PI / 2;
+      leaf.rotation.z = lrot;
+      leaf.scale.set(1.0, 0.72, 1);
+      leaf.position.set(lx, 0.063, lz);
+      baseGroup.add(leaf);
+    }
+
+    // =========================================================
+    // 7. THE LATE-NIGHT RAMEN CART (深夜拉面推车)
+    // =========================================================
+    const cart = new THREE.Group();
+    cart.position.set(-0.22, 0.06, -0.26);
+    cart.rotation.y = 0.16;
+    diorama.add(cart);
+
+    // Helper to shadow-enable meshes
+    function addShadow(mesh, cast = true, receive = true) {
+      mesh.castShadow = cast;
+      mesh.receiveShadow = receive;
+      return mesh;
+    }
+
+    // --- Cart Main Wooden Body ---
+    const bodyBase = addShadow(new THREE.Mesh(
+      new RoundedBoxGeometry(1.62, 0.68, 0.82, 3, 0.025),
+      matWoodCart
+    ));
+    bodyBase.position.set(0, 0.60, 0);
+    cart.add(bodyBase);
+
+    // Front wooden decorative trim rails
+    const frontTrimTop = addShadow(new THREE.Mesh(new RoundedBoxGeometry(1.68, 0.06, 0.06, 2, 0.01), matWoodDark));
+    frontTrimTop.position.set(0, 0.86, 0.41);
+    cart.add(frontTrimTop);
+
+    const frontTrimBot = addShadow(new THREE.Mesh(new RoundedBoxGeometry(1.68, 0.06, 0.06, 2, 0.01), matWoodDark));
+    frontTrimBot.position.set(0, 0.30, 0.41);
+    cart.add(frontTrimBot);
+
+    // Stove vent grille on lower left front with warm ember glow inside
+    const ventFrame = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.24, 0.04), matIron);
+    ventFrame.position.set(-0.42, 0.56, 0.405);
+    cart.add(ventFrame);
+
+    const emberMat = new THREE.MeshBasicMaterial({ color: 0xff5a18 });
+    const emberCore = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.18), emberMat);
+    emberCore.position.set(-0.42, 0.56, 0.426);
+    cart.add(emberCore);
+
+    for (let i = -2; i <= 2; i++) {
+      const slat = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.022, 0.03), matIron);
+      slat.position.set(-0.42, 0.56 + i * 0.04, 0.432);
+      cart.add(slat);
+    }
+
+    // Thick overhanging serving countertop (front + side)
+    const counterTop = addShadow(new THREE.Mesh(
+      new RoundedBoxGeometry(1.76, 0.085, 1.12, 3, 0.02),
+      matWoodCounter
+    ));
+    counterTop.position.set(0.02, 0.96, 0.12);
+    cart.add(counterTop);
+
+    // Wooden lip rail along back edge of counter
+    const backGuard = addShadow(new THREE.Mesh(
+      new RoundedBoxGeometry(1.74, 0.12, 0.045, 2, 0.01),
+      matWoodDark
+    ));
+    backGuard.position.set(0.02, 1.04, -0.42);
+    cart.add(backGuard);
+
+    // --- Support Legs & Two Traditional Spoked Wooden Wheels ---
+    // Front kickstand legs (right side)
+    for (const lz of [-0.30, 0.30]) {
+      const leg = addShadow(new THREE.Mesh(new RoundedBoxGeometry(0.075, 0.30, 0.075, 2, 0.012), matWoodDark));
+      leg.position.set(0.68, 0.15, lz);
+      cart.add(leg);
+    }
+    // Crossbar between kickstand legs
+    const legBrace = addShadow(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.62), matWoodDark));
+    legBrace.position.set(0.68, 0.14, 0);
+    cart.add(legBrace);
+
+    // Axle bar
+    const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 1.06, 12), matIron);
+    axle.rotation.x = Math.PI / 2;
+    axle.position.set(-0.32, 0.36, 0);
+    cart.add(axle);
+
+    function createSpokedWheel() {
+      const wg = new THREE.Group();
+      const radius = 0.36;
+      // Wooden outer rim
+      const rimWood = addShadow(new THREE.Mesh(new THREE.TorusGeometry(radius - 0.018, 0.028, 12, 36), matWoodDark));
+      wg.add(rimWood);
+      // Iron outer tire band
+      const rimIron = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.012, 10, 36), matIron);
+      wg.add(rimIron);
+      // Hub
+      const hub = addShadow(new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.085, 16), matWoodDark));
+      hub.rotation.x = Math.PI / 2;
+      wg.add(hub);
+      const hubCap = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.10, 12), matIron);
+      hubCap.rotation.x = Math.PI / 2;
+      wg.add(hubCap);
+      // 10 spokes
+      const spokeGeo = new THREE.CylinderGeometry(0.013, 0.016, radius * 1.88, 8);
+      for (let i = 0; i < 5; i++) {
+        const spoke = addShadow(new THREE.Mesh(spokeGeo, matWoodCart));
+        spoke.rotation.z = (i / 5) * Math.PI;
+        wg.add(spoke);
+      }
+      return wg;
+    }
+
+    const wheelFront = createSpokedWheel();
+    wheelFront.position.set(-0.32, 0.36, 0.46);
+    cart.add(wheelFront);
+
+    const wheelBack = createSpokedWheel();
+    wheelBack.position.set(-0.32, 0.36, -0.46);
+    cart.add(wheelBack);
+
+    // Push handles extending out on the left (-X) side
+    for (const hz of [-0.26, 0.26]) {
+      const handle = addShadow(new THREE.Mesh(
+        new THREE.CylinderGeometry(0.026, 0.032, 0.62, 10),
+        matWoodDark
+      ));
+      handle.rotation.z = Math.PI / 2 + 0.08;
+      handle.position.set(-1.05, 0.78, hz);
+      cart.add(handle);
+    }
+
+    // --- Upper Carpentry Frame & Pitched Roof ---
+    const postPositions = [
+      [-0.76, -0.37], [0.76, -0.37],
+      [-0.76, 0.37],  [0.76, 0.37]
+    ];
+    for (const [px, pz] of postPositions) {
+      const post = addShadow(new THREE.Mesh(
+        new RoundedBoxGeometry(0.075, 1.18, 0.075, 2, 0.01),
+        matWoodDark
+      ));
+      post.position.set(px, 1.54, pz);
+      cart.add(post);
+    }
+
+    // Upper horizontal tie beams
+    const frontBeam = addShadow(new THREE.Mesh(new RoundedBoxGeometry(1.66, 0.075, 0.075, 2, 0.01), matWoodDark));
+    frontBeam.position.set(0, 2.08, 0.37);
+    cart.add(frontBeam);
+
+    const backBeam = addShadow(new THREE.Mesh(new RoundedBoxGeometry(1.66, 0.075, 0.075, 2, 0.01), matWoodDark));
+    backBeam.position.set(0, 2.08, -0.37);
+    cart.add(backBeam);
+
+    for (const sx of [-0.76, 0.76]) {
+      const sideBeam = addShadow(new THREE.Mesh(new RoundedBoxGeometry(0.075, 0.075, 0.84, 2, 0.01), matWoodDark));
+      sideBeam.position.set(sx, 2.08, 0);
+      cart.add(sideBeam);
+    }
+
+    // Corner diagonal knee braces (classic Japanese woodwork detail)
+    for (const [bx, dir] of [[-0.63, 1], [0.63, -1]]) {
+      const brace = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.045, 0.045), matWoodDark);
+      brace.position.set(bx, 1.96, 0.37);
+      brace.rotation.z = dir * 0.78;
+      cart.add(brace);
+    }
+
+    // Pitched Gable Roof (two angled slopes + individual ribbed tiles + ridge beam)
+    const roofGroup = new THREE.Group();
+    roofGroup.position.set(0, 2.12, 0.02);
+    cart.add(roofGroup);
+
+    const slopeLen = 0.84;
+    const roofWidth = 2.08;
+    const roofPitch = 0.36;
+
+    function buildRoofSlope(sideSign) {
+      const sg = new THREE.Group();
+      sg.position.set(0, 0.24, sideSign * 0.36);
+      sg.rotation.x = sideSign * roofPitch;
+
+      const board = addShadow(new THREE.Mesh(
+        new RoundedBoxGeometry(roofWidth, 0.048, slopeLen, 2, 0.008),
+        matRoof
+      ));
+      sg.add(board);
+
+      // Wooden fascia trim along eaves edge
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(roofWidth + 0.02, 0.058, 0.04), matWoodDark);
+      trim.position.set(0, -0.012, sideSign * (slopeLen * 0.5 - 0.01));
+      sg.add(trim);
+
+      // Corrugated / tiled ribs
+      const ribCount = 15;
+      for (let i = 0; i < ribCount; i++) {
+        const rx = -roofWidth * 0.47 + (i / (ribCount - 1)) * (roofWidth * 0.94);
+        const rib = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.016, 0.018, slopeLen - 0.02, 6),
+          matRoof
+        );
+        rib.rotation.x = Math.PI / 2;
+        rib.position.set(rx, 0.028, 0);
+        sg.add(rib);
+      }
+      return sg;
+    }
+
+    roofGroup.add(buildRoofSlope(1));
+    roofGroup.add(buildRoofSlope(-1));
+
+    // Ridge beam & cap
+    const ridgeCap = addShadow(new THREE.Mesh(
+      new RoundedBoxGeometry(roofWidth + 0.06, 0.085, 0.12, 2, 0.015),
+      matWoodDark
+    ));
+    ridgeCap.position.set(0, 0.40, 0);
+    roofGroup.add(ridgeCap);
+
+    // Gable end triangular wooden boards
+    const gableShape = new THREE.Shape();
+    gableShape.moveTo(-0.72, 0);
+    gableShape.lineTo(0.72, 0);
+    gableShape.lineTo(0, 0.36);
+    gableShape.closePath();
+    const gableGeo = new THREE.ExtrudeGeometry(gableShape, { depth: 0.04, bevelEnabled: false });
+    for (const gx of [-0.78, 0.74]) {
+      const gable = addShadow(new THREE.Mesh(gableGeo, matWoodCart));
+      gable.rotation.y = Math.PI / 2;
+      gable.position.set(gx, 0.02, 0);
+      roofGroup.add(gable);
+    }
+
+    // --- Hanging Vintage Stall Lamp Under Roof ---
+    const lampGroup = new THREE.Group();
+    lampGroup.position.set(0.08, 2.38, 0.06);
+    cart.add(lampGroup);
+
+    const lampCord = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.34, 8), matIron);
+    lampCord.position.y = -0.17;
+    lampGroup.add(lampCord);
+
+    const lampShade = new THREE.Mesh(
+      new THREE.ConeGeometry(0.16, 0.095, 20, 1, true),
+      new THREE.MeshStandardMaterial({ color: 0x1d4034, roughness: 0.35, metalness: 0.45, side: THREE.DoubleSide })
+    );
+    lampShade.position.y = -0.34;
+    lampGroup.add(lampShade);
+
+    const lampBulb = new THREE.Mesh(
+      new THREE.SphereGeometry(0.048, 14, 14),
+      new THREE.MeshBasicMaterial({ color: 0xfff3cc })
+    );
+    lampBulb.position.y = -0.39;
+    lampGroup.add(lampBulb);
+
+    const bulbHalo = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: glowTex,
+      color: 0xffcb78,
+      transparent: true,
+      opacity: 0.62,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    }));
+    bulbHalo.scale.set(0.55, 0.55, 1);
+    bulbHalo.position.y = -0.39;
+    lampGroup.add(bulbHalo);
+
+    // --- Hanging Wooden Menu Plaques (木牌菜单) ---
+    const menuItems = ['豚骨', '醤油', '味噌', '叉焼', '味玉'];
+    menuItems.forEach((label, idx) => {
+      const plaque = new THREE.Mesh(
+        new THREE.BoxGeometry(0.145, 0.33, 0.018),
+        new THREE.MeshStandardMaterial({
+          map: createMenuPlaqueTexture(label),
+          roughness: 0.62
+        })
+      );
+      plaque.position.set(-0.46 + idx * 0.23, 1.84, -0.35);
+      plaque.rotation.z = Math.sin(idx * 2.1) * 0.03;
+      cart.add(plaque);
+    });
+
+    // --- Noren Split Cloth Curtains (暖帘, gently animated) ---
+    const norenBar = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.54, 10), matWoodDark);
+    norenBar.rotation.z = Math.PI / 2;
+    norenBar.position.set(0, 2.02, 0.43);
+    cart.add(norenBar);
+
+    const norenChars = ['深', '夜', '拉', '麺'];
+    const norenPanels = [];
+    norenChars.forEach((ch, i) => {
+      const geo = new THREE.PlaneGeometry(0.32, 0.42, 4, 8);
+      // Shift pivot to top edge so it hangs naturally from the bamboo rod
+      geo.translate(0, -0.21, 0);
+      const mat = new THREE.MeshStandardMaterial({
+        map: createNorenTexture(ch, i === 3),
+        roughness: 0.92,
+        metalness: 0.0,
+        side: THREE.DoubleSide
+      });
+      const panel = addShadow(new THREE.Mesh(geo, mat), true, true);
+      panel.position.set(-0.54 + i * 0.36, 2.02, 0.44);
+      cart.add(panel);
+      norenPanels.push({
+        mesh: panel,
+        basePos: geo.attributes.position.array.slice(),
+        phase: i * 0.85
+      });
+    });
+
+    // --- Hanging Warm Paper Lanterns (暖色灯笼, swaying in night breeze) ---
+    const swayingLanterns = [];
+
+    function createLantern({ x, y, z, scale = 1, chars = '拉麺', hue = 'red', lightColor = 0xff752b, lightIntensity = 2.4, phase = 0 }) {
+      const pivot = new THREE.Group();
+      pivot.position.set(x, y, z);
+      cart.add(pivot);
+
+      // Small iron hook/bracket
+      const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.14 * scale, 6), matIron);
+      cord.position.y = -0.07 * scale;
+      pivot.add(cord);
+
+      // Lathe oval chochin lantern body
+      const lPts = [];
+      const h = 0.34 * scale;
+      const rMax = 0.135 * scale;
+      for (let i = 0; i <= 14; i++) {
+        const t = i / 14;
+        const angle = t * Math.PI;
+        const rad = Math.max(0.032 * scale, Math.sin(angle) * rMax);
+        lPts.push(new THREE.Vector2(rad, -0.14 * scale - t * h));
+      }
+      const lGeo = new THREE.LatheGeometry(lPts, 24);
+      const lTex = createLanternTexture(chars, hue);
+      const lMat = new THREE.MeshStandardMaterial({
+        map: lTex,
+        emissiveMap: lTex,
+        emissive: new THREE.Color(hue === 'red' ? 0xff7a30 : 0xffcc66),
+        emissiveIntensity: 1.55,
+        roughness: 0.55,
+        metalness: 0.0
+      });
+      const body = new THREE.Mesh(lGeo, lMat);
+      pivot.add(body);
+
+      // Top & bottom black wooden lacquer caps
+      const capGeo = new THREE.CylinderGeometry(0.056 * scale, 0.062 * scale, 0.034 * scale, 16);
+      const capTop = new THREE.Mesh(capGeo, matIron);
+      capTop.position.y = -0.14 * scale;
+      pivot.add(capTop);
+
+      const capBot = new THREE.Mesh(capGeo, matIron);
+      capBot.position.y = -0.14 * scale - h;
+      pivot.add(capBot);
+
+      // Tiny tassel underneath
+      const tassel = new THREE.Mesh(
+        new THREE.ConeGeometry(0.016 * scale, 0.065 * scale, 8),
+        new THREE.MeshStandardMaterial({ color: 0x8f1f14, roughness: 0.8 })
+      );
+      tassel.position.y = -0.14 * scale - h - 0.04 * scale;
+      pivot.add(tassel);
+
+      // Soft additive warm glow halo
+      const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: glowTex,
+        color: hue === 'red' ? 0xff8038 : 0xffcc6e,
+        transparent: true,
+        opacity: 0.52,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      }));
+      halo.scale.set(0.82 * scale, 0.92 * scale, 1);
+      halo.position.y = -0.14 * scale - h * 0.5;
+      pivot.add(halo);
+
+      // Warm point light attached to the swaying lantern
+      let light = null;
+      if (lightIntensity > 0) {
+        light = new THREE.PointLight(lightColor, lightIntensity, 4.4, 1.8);
+        light.position.set(0, -0.14 * scale - h * 0.5, 0.04);
+        pivot.add(light);
+      }
+
+      swayingLanterns.push({
+        pivot,
+        mat: lMat,
+        halo,
+        light,
+        baseIntensity: lightIntensity,
+        phase,
+        speed: 1.45 + phase * 0.14,
+        ampZ: 0.085,
+        ampX: 0.042
+      });
+    }
+
+    // Front-left big red lantern
+    createLantern({
+      x: -0.92, y: 2.09, z: 0.56,
+      scale: 1.06, chars: '拉麺', hue: 'red',
+      lightColor: 0xff6f29, lightIntensity: 2.2, phase: 0.0
+    });
+    // Front-right big red lantern
+    createLantern({
+      x: 0.92, y: 2.09, z: 0.56,
+      scale: 1.0, chars: '屋台', hue: 'red',
+      lightColor: 0xff7b33, lightIntensity: 2.0, phase: 1.9
+    });
+    // Smaller warm gold lantern hanging at the right side eaves
+    createLantern({
+      x: 0.98, y: 2.11, z: -0.18,
+      scale: 0.78, chars: '酒', hue: 'gold',
+      lightColor: 0xffb347, lightIntensity: 1.1, phase: 3.4
+    });
+
+    // =========================================================
+    // 8. COOKING POT, SERVED RAMEN BOWL & COUNTER PROPS
+    // =========================================================
+    // Recessed cast-iron stove collar on left side of counter
+    const stoveCollar = addShadow(new THREE.Mesh(
+      new THREE.CylinderGeometry(0.28, 0.30, 0.09, 24),
+      matIron
+    ));
+    stoveCollar.position.set(-0.38, 1.04, 0.02);
+    cart.add(stoveCollar);
+
+    // Big stainless steel stock pot (冒热气的汤锅)
+    const potGroup = new THREE.Group();
+    potGroup.position.set(-0.38, 1.18, 0.02);
+    cart.add(potGroup);
+
+    const potOuter = addShadow(new THREE.Mesh(
+      new THREE.CylinderGeometry(0.24, 0.22, 0.28, 28, 1, true),
+      matSteel
+    ));
+    potGroup.add(potOuter);
+
+    const potRim = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.015, 10, 28), matSteel);
+    potRim.rotation.x = Math.PI / 2;
+    potRim.position.y = 0.14;
+    potGroup.add(potRim);
+
+    // Pot side loop handles
+    for (const s of [-1, 1]) {
+      const hLoop = new THREE.Mesh(new THREE.TorusGeometry(0.042, 0.009, 8, 16, Math.PI), matSteel);
+      hLoop.position.set(s * 0.24, 0.07, 0);
+      hLoop.rotation.z = s * -Math.PI / 2;
+      potGroup.add(hLoop);
+    }
+
+    // Boiling golden broth inside the pot
+    const potBroth = new THREE.Mesh(
+      new THREE.CircleGeometry(0.228, 28),
+      new THREE.MeshStandardMaterial({
+        map: brothTex,
+        roughness: 0.18,
+        metalness: 0.08,
+        emissive: 0x3b1f05,
+        emissiveIntensity: 0.45
+      })
+    );
+    potBroth.rotation.x = -Math.PI / 2;
+    potBroth.position.y = 0.11;
+    potGroup.add(potBroth);
+
+    // Soup ladle leaning in the pot
+    const ladleGroup = new THREE.Group();
+    ladleGroup.position.set(0.11, 0.12, -0.06);
+    ladleGroup.rotation.z = -0.52;
+    ladleGroup.rotation.y = 0.4;
+    const ladleHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.009, 0.34, 8), matSteel);
+    ladleHandle.position.y = 0.12;
+    ladleGroup.add(ladleHandle);
+    const ladleGrip = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.013, 0.11, 8), matWoodDark);
+    ladleGrip.position.y = 0.24;
+    ladleGroup.add(ladleGrip);
+    potGroup.add(ladleGroup);
+
+    // Noodle strainer basket (てぼ) hooked on pot rim
+    const teboGroup = new THREE.Group();
+    teboGroup.position.set(-0.15, 0.13, 0.08);
+    teboGroup.rotation.z = 0.45;
+    const teboMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.058, 0.045, 0.12, 12, 1, true),
+      new THREE.MeshStandardMaterial({ color: 0xbac2cc, roughness: 0.4, metalness: 0.75, wireframe: true })
+    );
+    teboMesh.position.y = -0.02;
+    teboGroup.add(teboMesh);
+    const teboHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.24, 8), matWoodCounter);
+    teboHandle.position.y = 0.14;
+    teboGroup.add(teboHandle);
+    potGroup.add(teboGroup);
+
+    // --- Freshly Served Ramen Bowl on the Counter! ---
+    function createRamenBowl(filled = true) {
+      const bg = new THREE.Group();
+      const bowlPts = [
+        new THREE.Vector2(0.001, 0.0),
+        new THREE.Vector2(0.065, 0.0),
+        new THREE.Vector2(0.072, 0.02),
+        new THREE.Vector2(0.115, 0.065),
+        new THREE.Vector2(0.148, 0.125),
+        new THREE.Vector2(0.136, 0.125),
+        new THREE.Vector2(0.105, 0.07),
+        new THREE.Vector2(0.06, 0.025),
+        new THREE.Vector2(0.001, 0.025)
+      ];
+      const bowlMesh = addShadow(new THREE.Mesh(
+        new THREE.LatheGeometry(bowlPts, 24),
+        new THREE.MeshStandardMaterial({
+          color: 0x8e1e18,
+          roughness: 0.24,
+          metalness: 0.08
+        })
+      ));
+      bg.add(bowlMesh);
+
+      // Cream-gold decorative rim ring
+      const rimRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.142, 0.007, 8, 24),
+        new THREE.MeshStandardMaterial({ color: 0xe8cfa0, roughness: 0.3 })
+      );
+      rimRing.rotation.x = Math.PI / 2;
+      rimRing.position.y = 0.125;
+      bg.add(rimRing);
+
+      if (filled) {
+        // Golden soup surface
+        const soup = new THREE.Mesh(
+          new THREE.CircleGeometry(0.128, 20),
+          new THREE.MeshStandardMaterial({
+            map: brothTex,
+            roughness: 0.18,
+            emissive: 0x2c1604,
+            emissiveIntensity: 0.35
+          })
+        );
+        soup.rotation.x = -Math.PI / 2;
+        soup.position.y = 0.102;
+        bg.add(soup);
+
+        // Wavy noodle mound peeking through broth
+        const noodleMat = new THREE.MeshStandardMaterial({ color: 0xf4cf73, roughness: 0.55 });
+        for (let i = 0; i < 6; i++) {
+          const nArc = new THREE.Mesh(new THREE.TorusGeometry(0.04 + (i % 3) * 0.015, 0.0075, 6, 16, Math.PI * 1.1), noodleMat);
+          nArc.rotation.x = Math.PI / 2 + (i % 2 - 0.5) * 0.2;
+          nArc.rotation.z = i * 1.1;
+          nArc.position.set(Math.cos(i) * 0.02, 0.105, Math.sin(i) * 0.02);
+          bg.add(nArc);
+        }
+
+        // Chashu pork slice
+        const chashu = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.044, 0.044, 0.012, 14),
+          new THREE.MeshStandardMaterial({ color: 0x9e5332, roughness: 0.42 })
+        );
+        chashu.position.set(-0.042, 0.112, 0.025);
+        chashu.rotation.z = -0.14;
+        bg.add(chashu);
+
+        // Soft-boiled egg half (white + rich orange yolk)
+        const eggWhite = new THREE.Mesh(
+          new THREE.SphereGeometry(0.032, 12, 10),
+          new THREE.MeshStandardMaterial({ color: 0xfff7e6, roughness: 0.35 })
+        );
+        eggWhite.scale.set(1.15, 0.45, 0.85);
+        eggWhite.position.set(0.042, 0.11, 0.03);
+        bg.add(eggWhite);
+
+        const eggYolk = new THREE.Mesh(
+          new THREE.SphereGeometry(0.018, 10, 10),
+          new THREE.MeshStandardMaterial({ color: 0xf27d16, roughness: 0.22 })
+        );
+        eggYolk.scale.set(1.0, 0.55, 0.9);
+        eggYolk.position.set(0.042, 0.118, 0.03);
+        bg.add(eggYolk);
+
+        // Narutomaki pink-swirl fish cake
+        const naruto = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.025, 0.025, 0.008, 16),
+          new THREE.MeshStandardMaterial({ map: narutoTex, roughness: 0.4 })
+        );
+        naruto.position.set(0.008, 0.116, -0.042);
+        naruto.rotation.x = 0.18;
+        bg.add(naruto);
+
+        // Crisp dark-green Nori sheet leaning on back rim
+        const nori = new THREE.Mesh(
+          new THREE.BoxGeometry(0.075, 0.082, 0.004),
+          new THREE.MeshStandardMaterial({ color: 0x162417, roughness: 0.78 })
+        );
+        nori.position.set(-0.048, 0.145, -0.078);
+        nori.rotation.x = -0.35;
+        nori.rotation.y = 0.45;
+        bg.add(nori);
+      }
+      return bg;
+    }
+
+    const servedBowl = createRamenBowl(true);
+    servedBowl.position.set(0.32, 1.005, 0.45);
+    cart.add(servedBowl);
+
+    // Pair of wooden chopsticks next to the bowl
+    for (let i = 0; i < 2; i++) {
+      const stick = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.004, 0.006, 0.24, 6),
+        new THREE.MeshStandardMaterial({ color: 0xdfb982, roughness: 0.55 })
+      );
+      stick.rotation.z = Math.PI / 2;
+      stick.rotation.y = 0.04 * i;
+      stick.position.set(0.32, 1.012, 0.61 + i * 0.016);
+      cart.add(stick);
+    }
+
+    // Stack of 3 spare bowls on the right back counter
+    for (let i = 0; i < 3; i++) {
+      const spare = createRamenBowl(false);
+      spare.scale.setScalar(0.88);
+      spare.position.set(0.54, 1.005 + i * 0.052, -0.14);
+      cart.add(spare);
+    }
+
+    // Wooden toppings prep box
+    const prepBox = addShadow(new THREE.Mesh(
+      new RoundedBoxGeometry(0.32, 0.085, 0.22, 2, 0.01),
+      matWoodCart
+    ));
+    prepBox.position.set(0.14, 1.045, -0.12);
+    cart.add(prepBox);
+    // Chopped green scallions inside prep box
+    const scallionMound = new THREE.Mesh(
+      new THREE.BoxGeometry(0.12, 0.03, 0.14),
+      new THREE.MeshStandardMaterial({ color: 0x4c9638, roughness: 0.75 })
+    );
+    scallionMound.position.set(0.07, 1.088, -0.12);
+    cart.add(scallionMound);
+    const chashuPile = new THREE.Mesh(
+      new THREE.BoxGeometry(0.12, 0.03, 0.14),
+      new THREE.MeshStandardMaterial({ color: 0x8e4c2e, roughness: 0.55 })
+    );
+    chashuPile.position.set(0.21, 1.088, -0.12);
+    cart.add(chashuPile);
+
+    // Condiment bottles & bamboo chopstick cup on counter right
+    const chopstickCup = addShadow(new THREE.Mesh(
+      new THREE.CylinderGeometry(0.042, 0.038, 0.11, 12),
+      matWoodDark
+    ));
+    chopstickCup.position.set(0.68, 1.06, 0.36);
+    cart.add(chopstickCup);
+    for (let i = 0; i < 7; i++) {
+      const st = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.004, 0.004, 0.16, 5),
+        new THREE.MeshStandardMaterial({ color: 0xe6c792, roughness: 0.6 })
+      );
+      const a = (i / 7) * Math.PI * 2;
+      st.position.set(0.68 + Math.cos(a) * 0.016, 1.11, 0.36 + Math.sin(a) * 0.016);
+      st.rotation.z = Math.cos(a) * 0.14;
+      st.rotation.x = Math.sin(a) * 0.14;
+      cart.add(st);
+    }
+
+    // Soy sauce bottle (dark amber glass + red cap)
+    const soyBottle = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.022, 0.032, 0.11, 12),
+      new THREE.MeshStandardMaterial({ color: 0x26120b, roughness: 0.15, metalness: 0.1 })
+    );
+    soyBottle.position.set(0.56, 1.06, 0.44);
+    cart.add(soyBottle);
+    const soyCap = new THREE.Mesh(
+      new THREE.ConeGeometry(0.022, 0.034, 12),
+      new THREE.MeshStandardMaterial({ color: 0xc4281c, roughness: 0.35 })
+    );
+    soyCap.position.set(0.56, 1.13, 0.44);
+    cart.add(soyCap);
+
+    // Small chili oil jar
+    const chiliJar = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.026, 0.026, 0.068, 12),
+      new THREE.MeshStandardMaterial({ color: 0xb62a12, roughness: 0.2 })
+    );
+    chiliJar.position.set(0.64, 1.04, 0.48);
+    cart.add(chiliJar);
+    const chiliLid = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.028, 0.028, 0.018, 12),
+      matWoodCounter
+    );
+    chiliLid.position.set(0.64, 1.08, 0.48);
+    cart.add(chiliLid);
+
+    // =========================================================
+    // 9. TWO WOODEN YATAI STOOLS (一两张凳子)
+    // =========================================================
+    function createStool() {
+      const sg = new THREE.Group();
+      // Round beveled wooden seat
+      const seat = addShadow(new THREE.Mesh(
+        new THREE.CylinderGeometry(0.20, 0.19, 0.055, 22),
+        matWoodCounter
+      ));
+      seat.position.y = 0.56;
+      sg.add(seat);
+
+      // 4 splayed legs
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+        const leg = addShadow(new THREE.Mesh(
+          new THREE.CylinderGeometry(0.022, 0.018, 0.57, 8),
+          matWoodDark
+        ));
+        leg.position.set(Math.cos(a) * 0.13, 0.28, Math.sin(a) * 0.13);
+        leg.rotation.z = -Math.cos(a) * 0.11;
+        leg.rotation.x = Math.sin(a) * 0.11;
+        sg.add(leg);
+      }
+
+      // Cross stretchers
+      for (let i = 0; i < 2; i++) {
+        const rung = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.28, 8), matWoodDark);
+        rung.rotation.z = Math.PI / 2;
+        rung.rotation.y = i * Math.PI / 2 + Math.PI / 4;
+        rung.position.y = 0.20;
+        sg.add(rung);
+      }
+      return sg;
+    }
+
+    // Stool 1: neatly tucked in front of the served ramen bowl
+    const stool1 = createStool();
+    stool1.position.set(0.22, 0.06, 0.64);
+    stool1.rotation.y = 0.25;
+    diorama.add(stool1);
+
+    // Stool 2: slightly angled to the left
+    const stool2 = createStool();
+    stool2.position.set(-0.54, 0.06, 0.84);
+    stool2.rotation.y = -0.35;
+    diorama.add(stool2);
+
+    // =========================================================
+    // 10. SIDE PROPS: WOODEN BOTTLE CRATE & POTTED ALLEY PLANT
+    // =========================================================
+    // Small wooden beverage crate beside the left side of the cart
+    const crateGroup = new THREE.Group();
+    crateGroup.position.set(-1.38, 0.06, 0.26);
+    crateGroup.rotation.y = 0.42;
+    diorama.add(crateGroup);
+
+    const crateMat = new THREE.MeshStandardMaterial({ color: 0x7d5837, roughness: 0.82 });
+    const crateFloor = addShadow(new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.03, 0.28), crateMat));
+    crateFloor.position.y = 0.015;
+    crateGroup.add(crateFloor);
+    // Crate slatted walls
+    for (const wy of [0.07, 0.16, 0.24]) {
+      for (const wz of [-0.13, 0.13]) {
+        const plank = addShadow(new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.055, 0.02), crateMat));
+        plank.position.set(0, wy, wz);
+        crateGroup.add(plank);
+      }
+      for (const wx of [-0.17, 0.17]) {
+        const plank = addShadow(new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.055, 0.26), crateMat));
+        plank.position.set(wx, wy, 0);
+        crateGroup.add(plank);
+      }
+    }
+    // Two dark green sake bottles tucked inside the crate
+    const bottleMat = new THREE.MeshStandardMaterial({
+      color: 0x1b4d2e,
+      roughness: 0.14,
+      metalness: 0.1
+    });
+    for (const [bx, bz] of [[-0.07, -0.02], [0.06, 0.03]]) {
+      const bBody = addShadow(new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.038, 0.22, 12), bottleMat));
+      bBody.position.set(bx, 0.14, bz);
+      crateGroup.add(bBody);
+      const bNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.022, 0.11, 10), bottleMat);
+      bNeck.position.set(bx, 0.29, bz);
+      crateGroup.add(bNeck);
+      const bLabel = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.0375, 0.0375, 0.08, 12, 1, true),
+        new THREE.MeshStandardMaterial({ color: 0xf0e4c8, roughness: 0.7 })
+      );
+      bLabel.position.set(bx, 0.15, bz);
+      crateGroup.add(bLabel);
+    }
+
+    // Small ceramic street planter with lush miniature bamboo/foliage on back-right
+    const plantGroup = new THREE.Group();
+    plantGroup.position.set(1.24, 0.06, -0.68);
+    diorama.add(plantGroup);
+
+    const potTerracotta = addShadow(new THREE.Mesh(
+      new THREE.CylinderGeometry(0.18, 0.13, 0.24, 18),
+      new THREE.MeshStandardMaterial({ color: 0x5c3c31, roughness: 0.78 })
+    ));
+    potTerracotta.position.y = 0.12;
+    plantGroup.add(potTerracotta);
+    const potSoil = new THREE.Mesh(
+      new THREE.CircleGeometry(0.16, 16),
+      new THREE.MeshStandardMaterial({ color: 0x241912, roughness: 0.95 })
+    );
+    potSoil.rotation.x = -Math.PI / 2;
+    potSoil.position.y = 0.235;
+    plantGroup.add(potSoil);
+
+    const bambooMat = new THREE.MeshStandardMaterial({ color: 0x4b7035, roughness: 0.58 });
+    const leafGreenMat = new THREE.MeshStandardMaterial({ color: 0x385e2e, roughness: 0.62, side: THREE.DoubleSide });
+    const stalkConfigs = [
+      { x: -0.04, z: 0.02, h: 0.72, tiltX: 0.08, tiltZ: 0.1 },
+      { x: 0.05, z: -0.03, h: 0.56, tiltX: -0.07, tiltZ: -0.12 },
+      { x: 0.01, z: 0.05, h: 0.44, tiltX: 0.11, tiltZ: -0.04 }
+    ];
+    for (const sc of stalkConfigs) {
+      const stalk = addShadow(new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, sc.h, 8), bambooMat));
+      stalk.position.set(sc.x, 0.22 + sc.h * 0.5, sc.z);
+      stalk.rotation.set(sc.tiltX, 0, sc.tiltZ);
+      plantGroup.add(stalk);
+
+      // Clusters of slender leaves near top of each stalk
+      for (let l = 0; l < 5; l++) {
+        const lf = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.16, 4), leafGreenMat);
+        const a = (l / 5) * Math.PI * 2 + sc.h;
+        lf.position.set(
+          sc.x + Math.cos(a) * 0.05,
+          0.20 + sc.h * (0.72 + (l % 3) * 0.12),
+          sc.z + Math.sin(a) * 0.05
+        );
+        lf.rotation.set(Math.sin(a) * 1.15, a, Math.cos(a) * 1.15);
+        lf.scale.set(0.35, 1, 1);
+        plantGroup.add(lf);
+      }
+    }
+
+    // =========================================================
+    // 11. THE CROUCHING CALICO CAT (蹲着的猫, animated!)
+    // =========================================================
+    const catGroup = new THREE.Group();
+    catGroup.position.set(1.06, 0.06, 0.38);
+    catGroup.rotation.y = -0.52; // Cozy 3/4 view beside the glowing stall, facing forward-left
+    diorama.add(catGroup);
+
+    const matCatWhite = new THREE.MeshStandardMaterial({ color: 0xf5efe3, roughness: 0.74 });
+    const matCatGinger = new THREE.MeshStandardMaterial({ color: 0xd97d36, roughness: 0.72 });
+    const matCatDark = new THREE.MeshStandardMaterial({ color: 0x352a24, roughness: 0.76 });
+    const matCatPink = new THREE.MeshStandardMaterial({ color: 0xe69aa0, roughness: 0.55 });
+    const matCatEye = new THREE.MeshStandardMaterial({ color: 0x161210, roughness: 0.08, metalness: 0.2 });
+
+    // Plump crouching body (breathing pivot)
+    const catBodyGroup = new THREE.Group();
+    catGroup.add(catBodyGroup);
+
+    const torso = addShadow(new THREE.Mesh(new THREE.SphereGeometry(0.185, 22, 18), matCatWhite));
+    torso.scale.set(0.92, 0.86, 1.24);
+    torso.position.set(0, 0.16, -0.02);
+    catBodyGroup.add(torso);
+
+    // Calico ginger patch on back-left
+    const patchGinger = new THREE.Mesh(new THREE.SphereGeometry(0.135, 16, 14), matCatGinger);
+    patchGinger.scale.set(0.95, 0.85, 1.1);
+    patchGinger.position.set(-0.065, 0.21, -0.06);
+    catBodyGroup.add(patchGinger);
+
+    // Calico dark espresso patch on right haunch
+    const patchDark = new THREE.Mesh(new THREE.SphereGeometry(0.115, 16, 14), matCatDark);
+    patchDark.scale.set(0.9, 0.85, 1.0);
+    patchDark.position.set(0.075, 0.19, -0.10);
+    catBodyGroup.add(patchDark);
+
+    // Tucked front paws & chest fluff
+    for (const px of [-0.072, 0.072]) {
+      const paw = addShadow(new THREE.Mesh(new THREE.SphereGeometry(0.056, 14, 12), matCatWhite));
+      paw.scale.set(0.95, 0.65, 1.35);
+      paw.position.set(px, 0.038, 0.155);
+      catBodyGroup.add(paw);
+    }
+
+    // Haunches tucked neatly on both sides
+    for (const [hx, mat] of [[-0.12, matCatWhite], [0.12, matCatDark]]) {
+      const haunch = addShadow(new THREE.Mesh(new THREE.SphereGeometry(0.092, 14, 12), mat));
+      haunch.scale.set(0.75, 0.88, 1.15);
+      haunch.position.set(hx, 0.09, -0.11);
+      catBodyGroup.add(haunch);
+    }
+
+    // Cute red collar + tiny golden bell
+    const collar = new THREE.Mesh(
+      new THREE.TorusGeometry(0.102, 0.016, 10, 24),
+      new THREE.MeshStandardMaterial({ color: 0xc92c24, roughness: 0.5 })
+    );
+    collar.rotation.x = Math.PI / 2 + 0.35;
+    collar.position.set(0, 0.255, 0.115);
+    catBodyGroup.add(collar);
+
+    const bell = new THREE.Mesh(new THREE.SphereGeometry(0.024, 12, 12), matBrass);
+    bell.position.set(0, 0.22, 0.21);
+    catBodyGroup.add(bell);
+
+    // Head group (gently tilted up admiring the steaming ramen!)
+    const catHead = new THREE.Group();
+    catHead.position.set(0, 0.34, 0.155);
+    catHead.rotation.x = -0.18;
+    catHead.rotation.z = 0.07;
+    catBodyGroup.add(catHead);
+
+    const cranium = addShadow(new THREE.Mesh(new THREE.SphereGeometry(0.132, 22, 18), matCatWhite));
+    cranium.scale.set(1.08, 0.96, 0.98);
+    catHead.add(cranium);
+
+    // Calico forehead patches (cute asymmetry!)
+    const headPatchG = new THREE.Mesh(new THREE.SphereGeometry(0.088, 14, 12), matCatGinger);
+    headPatchG.position.set(-0.058, 0.056, 0.01);
+    catHead.add(headPatchG);
+
+    const headPatchD = new THREE.Mesh(new THREE.SphereGeometry(0.076, 14, 12), matCatDark);
+    headPatchD.position.set(0.062, 0.06, -0.01);
+    catHead.add(headPatchD);
+
+    // Soft muzzle cheeks
+    for (const mx of [-0.028, 0.028]) {
+      const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 10), matCatWhite);
+      cheek.position.set(mx, -0.026, 0.115);
+      catHead.add(cheek);
+    }
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.016, 10, 8), matCatPink);
+    nose.scale.set(1.2, 0.78, 0.8);
+    nose.position.set(0, -0.008, 0.142);
+    catHead.add(nose);
+
+    // Glossy eyes with specular white catchlights (animated for blinking!)
+    const catEyes = [];
+    for (const ex of [-0.056, 0.056]) {
+      const eyeWrap = new THREE.Group();
+      eyeWrap.position.set(ex, 0.018, 0.112);
+      const eyeBall = new THREE.Mesh(new THREE.SphereGeometry(0.024, 12, 12), matCatEye);
+      eyeWrap.add(eyeBall);
+      const catchlight = new THREE.Mesh(
+        new THREE.SphereGeometry(0.007, 8, 8),
+        new THREE.MeshBasicMaterial({ color: 0xffffff })
+      );
+      catchlight.position.set(ex > 0 ? 0.006 : -0.004, 0.008, 0.021);
+      eyeWrap.add(catchlight);
+      catHead.add(eyeWrap);
+      catEyes.push(eyeWrap);
+    }
+
+    // Perked triangular ears (with right ear twitchable!)
+    function createCatEar(outerMat) {
+      const eg = new THREE.Group();
+      const outer = addShadow(new THREE.Mesh(new THREE.ConeGeometry(0.054, 0.115, 4), outerMat));
+      outer.rotation.y = Math.PI / 4;
+      outer.position.y = 0.05;
+      eg.add(outer);
+      const inner = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.075, 4), matCatPink);
+      inner.rotation.y = Math.PI / 4;
+      inner.position.set(0, 0.044, 0.018);
+      eg.add(inner);
+      return eg;
+    }
+
+    const leftEar = createCatEar(matCatGinger);
+    leftEar.position.set(-0.088, 0.092, 0.0);
+    leftEar.rotation.set(0.14, -0.22, 0.34);
+    catHead.add(leftEar);
+
+    const rightEar = createCatEar(matCatDark);
+    rightEar.position.set(0.088, 0.092, 0.0);
+    rightEar.rotation.set(0.14, 0.22, -0.34);
+    catHead.add(rightEar);
+
+    // Delicate whiskers
+    const whiskerMat = new THREE.MeshBasicMaterial({ color: 0xeae2d4 });
+    for (const side of [-1, 1]) {
+      for (const wy of [-0.012, -0.028]) {
+        const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.0022, 0.0012, 0.095, 5), whiskerMat);
+        wh.rotation.z = Math.PI / 2 + side * (wy < -0.02 ? 0.18 : -0.08);
+        wh.rotation.y = -side * 0.22;
+        wh.position.set(side * 0.082, wy, 0.112);
+        catHead.add(wh);
+      }
+    }
+
+    // Smoothly curved tail wrapping beside the cat (animated tip sway!)
+    const tailPivot = new THREE.Group();
+    tailPivot.position.set(0.02, 0.08, -0.21);
+    catGroup.add(tailPivot);
+
+    const tailCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(0.11, -0.01, -0.06),
+      new THREE.Vector3(0.21, 0.02, 0.03),
+      new THREE.Vector3(0.22, 0.09, 0.14)
+    ]);
+    const tailGeo = new THREE.TubeGeometry(tailCurve, 22, 0.028, 10, false);
+    const tailMesh = addShadow(new THREE.Mesh(tailGeo, matCatGinger));
+    tailPivot.add(tailMesh);
+    const tailTip = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 10), matCatDark);
+    tailTip.position.set(0.22, 0.09, 0.14);
+    tailPivot.add(tailTip);
+
+    // =========================================================
+    // 12. RISING STEAM SYSTEM (锅里冒的热气 + 拉面碗细烟)
+    // =========================================================
+    const steamGroup = new THREE.Group();
+    cart.add(steamGroup);
+
+    const steamParticles = [];
+
+    function spawnSteamPool(count, origin, spread, maxRise, baseScale, maxScale, speedRange, maxAlpha) {
+      for (let i = 0; i < count; i++) {
+        const mat = new THREE.SpriteMaterial({
+          map: steamTex,
+          color: 0xfff3e2,
+          transparent: true,
+          opacity: 0,
+          depthWrite: false
+        });
+        const sprite = new THREE.Sprite(mat);
+        sprite.renderOrder = 8;
+        steamGroup.add(sprite);
+
+        steamParticles.push({
+          sprite,
+          origin: origin.clone(),
+          spread,
+          maxRise,
+          baseScale,
+          maxScale,
+          age: Math.random(), // pre-warmed across full lifecycle
+          speed: speedRange[0] + Math.random() * (speedRange[1] - speedRange[0]),
+          driftX: (Math.random() - 0.5) * 0.22,
+          driftZ: (Math.random() - 0.5) * 0.22,
+          phase: Math.random() * Math.PI * 2,
+          spin: (Math.random() - 0.5) * 0.6,
+          maxAlpha
+        });
+      }
+    }
+
+    // Lush continuous steam billowing from the boiling stock pot
+    spawnSteamPool(
+      34,
+      new THREE.Vector3(-0.38, 1.32, 0.02),
+      0.13,
+      0.92,
+      0.16,
+      0.56,
+      [0.24, 0.36],
+      0.42
+    );
+
+    // Delicate warm wisps rising from the served ramen bowl
+    spawnSteamPool(
+      10,
+      new THREE.Vector3(0.32, 1.14, 0.45),
+      0.055,
+      0.48,
+      0.09,
+      0.26,
+      [0.28, 0.40],
+      0.28
+    );
+
+    // =========================================================
+    // 13. LIGHTING RIG (COZY WARM STALL VS DEEP COOL NIGHT)
+    // =========================================================
+    // Subtle ambient hemisphere light
+    const hemiLight = new THREE.HemisphereLight(0x415a8f, 0x26170d, 0.55);
+    scene.add(hemiLight);
+
+    // Cool moonlight from upper back-left
+    const moonLight = new THREE.DirectionalLight(0x7ca2eb, 1.05);
+    moonLight.position.set(-4.5, 7.2, -3.4);
+    moonLight.castShadow = true;
+    moonLight.shadow.mapSize.set(1024, 1024);
+    moonLight.shadow.camera.near = 1.0;
+    moonLight.shadow.camera.far = 18;
+    const sc = 3.2;
+    moonLight.shadow.camera.left = -sc;
+    moonLight.shadow.camera.right = sc;
+    moonLight.shadow.camera.top = sc;
+    moonLight.shadow.camera.bottom = -sc;
+    moonLight.shadow.bias = -0.0008;
+    scene.add(moonLight);
+
+    // Soft cool front-right rim light to sculpt the cat, stool edges, and brass
+    const rimLight = new THREE.DirectionalLight(0x5278b8, 0.45);
+    rimLight.position.set(5.0, 2.8, 4.2);
+    scene.add(rimLight);
+
+    // Main warm golden interior bulb light inside the ramen cart (casts cozy shadows!)
+    const stallLight = new THREE.PointLight(0xffb252, 4.6, 7.5, 1.55);
+    stallLight.position.set(0.08, 1.94, 0.08);
+    stallLight.castShadow = true;
+    stallLight.shadow.mapSize.set(1024, 1024);
+    stallLight.shadow.bias = -0.0012;
+    cart.add(stallLight);
+
+    // Warm stove ember under-glow
+    const emberLight = new THREE.PointLight(0xff4a14, 0.9, 1.8, 2.0);
+    emberLight.position.set(-0.42, 0.56, 0.52);
+    cart.add(emberLight);
+
+    // =========================================================
+    // 14. CRYSTAL-CLEAR GLASS CLOCHE DOME (玻璃罩)
+    //     Non-transmission physical shell + Fresnel glass rim shader
+    //     so steam & warm lantern glow render cleanly inside at 60fps!
+    // =========================================================
+    const glassGroup = new THREE.Group();
+    diorama.add(glassGroup);
+
+    function createClocheGeometry(radius = 2.165, wallTop = 1.94, domeHeight = 2.04) {
+      const pts = [];
+      // Slight bottom lip seated inside wooden groove
+      pts.push(new THREE.Vector2(radius, -0.04));
+      pts.push(new THREE.Vector2(radius, wallTop));
+      // Smooth hemispherical-elliptical dome arch
+      const steps = 28;
+      for (let i = 1; i <= steps; i++) {
+        const theta = (i / steps) * (Math.PI / 2);
+        const r = Math.max(0.001, Math.cos(theta) * radius);
+        const y = wallTop + Math.sin(theta) * domeHeight;
+        pts.push(new THREE.Vector2(r, y));
+      }
+      return new THREE.LatheGeometry(pts, 76);
+    }
+
+    const clocheGeo = createClocheGeometry(2.165, 1.94, 2.02);
+
+    // Layer A: Physical clearcoat specular reflections from our studio-night envMap
+    const glassPhysicalMat = new THREE.MeshPhysicalMaterial({
+      color: 0xdff0ff,
+      transparent: true,
+      opacity: 0.11,
+      roughness: 0.04,
+      metalness: 0.06,
+      reflectivity: 1.0,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.03,
+      envMapIntensity: 2.3,
+      depthWrite: false,
+      side: THREE.FrontSide
+    });
+    const glassOuter = new THREE.Mesh(clocheGeo, glassPhysicalMat);
+    glassOuter.renderOrder = 20;
+    glassGroup.add(glassOuter);
+
+    // Layer B: Custom Fresnel rim & curved highlight shader for museum-cloche edge beauty
+    const glassFresnelMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.FrontSide,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uCoolColor: { value: new THREE.Color(0x9bc4ff) },
+        uWarmColor: { value: new THREE.Color(0xffb56b) }
+      },
+      vertexShader: `
+        varying vec3 vNormalW;
+        varying vec3 vViewDirW;
+        varying float vHeight;
+        void main() {
+          vec4 worldPos = modelMatrix * vec4(position, 1.0);
+          vNormalW = normalize(mat3(modelMatrix) * normal);
+          vViewDirW = normalize(cameraPosition - worldPos.xyz);
+          vHeight = position.y;
+          gl_Position = projectionMatrix * viewMatrix * worldPos;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uCoolColor;
+        uniform vec3 uWarmColor;
+        varying vec3 vNormalW;
+        varying vec3 vViewDirW;
+        varying float vHeight;
+        void main() {
+          float ndotv = clamp(abs(dot(normalize(vNormalW), normalize(vViewDirW))), 0.0, 1.0);
+          float fresnel = pow(1.0 - ndotv, 3.4);
+          float softRim = pow(1.0 - ndotv, 1.6) * 0.08;
+
+          // Subtle warm bounce near bottom lantern height, cool moonlight toward top
+          float warmFactor = smoothstep(2.6, 0.25, vHeight) * 0.55;
+          vec3 col = mix(uCoolColor, uWarmColor, warmFactor);
+
+          // Crisp vertical curved specular highlight mimicking a curved glass bell jar
+          vec3 lightDir1 = normalize(vec3(-0.62, 0.52, 0.58));
+          vec3 halfVec1 = normalize(lightDir1 + normalize(vViewDirW));
+          float spec1 = pow(max(dot(normalize(vNormalW), halfVec1), 0.0), 110.0) * 0.62;
+
+          vec3 lightDir2 = normalize(vec3(0.75, 0.35, -0.45));
+          vec3 halfVec2 = normalize(lightDir2 + normalize(vViewDirW));
+          float spec2 = pow(max(dot(normalize(vNormalW), halfVec2), 0.0), 85.0) * 0.28;
+
+          float alpha = clamp(fresnel * 0.52 + softRim + spec1 + spec2, 0.0, 0.85);
+          vec3 finalCol = col * (fresnel * 0.85 + softRim) + vec3(0.92, 0.96, 1.0) * spec1 + uWarmColor * spec2;
+          gl_FragColor = vec4(finalCol, alpha);
+        }
+      `
+    });
+    const glassRim = new THREE.Mesh(clocheGeo, glassFresnelMat);
+    glassRim.scale.setScalar(0.998);
+    glassRim.renderOrder = 21;
+    glassGroup.add(glassRim);
+
+    // Delicate solid blown-glass finial knob on top of the dome
+    const finialStem = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.065, 0.11, 0.08, 24),
+      glassPhysicalMat
+    );
+    finialStem.position.y = 3.98;
+    finialStem.renderOrder = 22;
+    glassGroup.add(finialStem);
+
+    const finialKnob = new THREE.Mesh(
+      new THREE.SphereGeometry(0.14, 24, 18),
+      new THREE.MeshPhysicalMaterial({
+        color: 0xdff0ff,
+        transparent: true,
+        opacity: 0.24,
+        roughness: 0.04,
+        metalness: 0.1,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.02,
+        envMapIntensity: 2.5,
+        depthWrite: false
+      })
+    );
+    finialKnob.scale.set(1.0, 0.88, 1.0);
+    finialKnob.position.y = 4.09;
+    finialKnob.renderOrder = 23;
+    glassGroup.add(finialKnob);
+
+    // Subtle refracted glass thickness ring where the cloche meets the wooden pedestal
+    const glassFootRing = new THREE.Mesh(
+      new THREE.TorusGeometry(2.162, 0.022, 12, 84),
+      new THREE.MeshBasicMaterial({
+        color: 0xcbe0ff,
+        transparent: true,
+        opacity: 0.26,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    glassFootRing.rotation.x = Math.PI / 2;
+    glassFootRing.position.y = 0.005;
+    glassFootRing.renderOrder = 22;
+    glassGroup.add(glassFootRing);
+
+    // =========================================================
+    // 15. DISTANT NIGHT SKY AMBIENT DUST / BOKEH SPECKS
+    // =========================================================
+    const moteCount = 55;
+    const motePos = new Float32Array(moteCount * 3);
+    const moteBase = [];
+    for (let i = 0; i < moteCount; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const dist = 3.4 + Math.random() * 5.2;
+      const y = -0.2 + Math.random() * 5.5;
+      motePos[i * 3] = Math.cos(a) * dist;
+      motePos[i * 3 + 1] = y;
+      motePos[i * 3 + 2] = Math.sin(a) * dist;
+      moteBase.push({ x: motePos[i * 3], y, z: motePos[i * 3 + 2], phase: Math.random() * Math.PI * 2 });
+    }
+    const moteGeo = new THREE.BufferGeometry();
+    moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+    const moteMat = new THREE.PointsMaterial({
+      map: glowTex,
+      size: 0.14,
+      color: 0xffe4b8,
+      transparent: true,
+      opacity: 0.28,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const nightMotes = new THREE.Points(moteGeo, moteMat);
+    scene.add(nightMotes);
+
+    // =========================================================
+    // 16. ANIMATION LOOP (SWAYING LANTERNS, STEAM, NOREN, CAT)
+    // =========================================================
+    const clock = new THREE.Clock();
+    let blinkTimer = 2.8;
+    let blinkAmount = 0;
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const t = clock.getElapsedTime();
+
+      // Gentle global night breeze wave
+      const breeze = Math.sin(t * 0.9) * 0.65 + Math.sin(t * 2.1) * 0.35;
+
+      // 1. Swaying warm paper lanterns + gentle candlelight flicker
+      for (const l of swayingLanterns) {
+        const swayZ = Math.sin(t * l.speed + l.phase) * l.ampZ + breeze * 0.032;
+        const swayX = Math.cos(t * (l.speed * 0.82) + l.phase) * l.ampX;
+        l.pivot.rotation.z = swayZ;
+        l.pivot.rotation.x = swayX;
+
+        const flicker = 0.94 + Math.sin(t * 7.5 + l.phase * 3.1) * 0.035 + Math.sin(t * 13.2 + l.phase) * 0.025;
+        l.mat.emissiveIntensity = 1.48 * flicker;
+        l.halo.material.opacity = 0.48 * flicker;
+        if (l.light) {
+          l.light.intensity = l.baseIntensity * flicker;
+        }
+      }
+
+      // Subtle warmth breathing on main stall lamp & stove embers
+      const warmPulse = 0.96 + Math.sin(t * 4.2) * 0.025 + Math.sin(t * 9.7) * 0.015;
+      stallLight.intensity = 4.6 * warmPulse;
+      bulbHalo.material.opacity = 0.58 * warmPulse;
+      emberLight.intensity = 0.82 + Math.sin(t * 5.8) * 0.14;
+
+      // 2. Softly fluttering noren curtains
+      for (const np of norenPanels) {
+        const pos = np.mesh.geometry.attributes.position;
+        const base = np.basePos;
+        for (let i = 0; i < pos.count; i++) {
+          const by = base[i * 3 + 1]; // 0 at top, -0.42 at bottom
+          const weight = Math.min(1, Math.abs(by) / 0.42);
+          const wave = Math.sin(t * 2.2 + np.phase + weight * 1.4) * 0.032 + breeze * 0.022;
+          pos.setZ(i, base[i * 3 + 2] + wave * weight * weight);
+        }
+        pos.needsUpdate = true;
+      }
+
+      // 3. Continuous rising, curling steam from pot & served ramen bowl
+      for (const p of steamParticles) {
+        p.age += dt * p.speed;
+        if (p.age >= 1.0) {
+          p.age -= 1.0;
+          p.driftX = (Math.random() - 0.5) * 0.24;
+          p.driftZ = (Math.random() - 0.5) * 0.24;
+          p.phase = Math.random() * Math.PI * 2;
+        }
+
+        const life = p.age;
+        const rise = life * p.maxRise;
+        const curlX = Math.sin(t * 1.45 + p.phase + life * 3.8) * 0.065 * life + breeze * 0.05 * life;
+        const curlZ = Math.cos(t * 1.2 + p.phase + life * 3.2) * 0.055 * life + 0.14 * life * life;
+
+        p.sprite.position.set(
+          p.origin.x + p.driftX * p.spread * 4.2 + curlX,
+          p.origin.y + rise,
+          p.origin.z + p.driftZ * p.spread * 4.2 + curlZ
+        );
+
+        const s = THREE.MathUtils.lerp(p.baseScale, p.maxScale, Math.pow(life, 0.72));
+        p.sprite.scale.set(s, s * 1.12, 1);
+        p.sprite.material.rotation = p.phase + life * p.spin * 1.8;
+
+        // Smooth fade-in then soft dissipation before hitting roof
+        const fadeIn = Math.min(1, life / 0.18);
+        const fadeOut = Math.pow(Math.max(0, 1 - (life - 0.35) / 0.65), 1.45);
+        p.sprite.material.opacity = fadeIn * fadeOut * p.maxAlpha;
+      }
+
+      // 4. Cat subtle breathing, lazy tail sway, occasional blink & ear twitch
+      const breath = 1.0 + Math.sin(t * 2.1) * 0.022;
+      catBodyGroup.scale.set(1.0 + (breath - 1) * 0.5, breath, 1.0);
+      catHead.rotation.x = -0.20 + Math.sin(t * 1.1) * 0.035;
+      catHead.rotation.y = -0.26 + Math.sin(t * 0.55) * 0.08;
+
+      // Lazy tail sway
+      tailPivot.rotation.y = Math.sin(t * 1.55) * 0.14;
+      tailPivot.rotation.z = Math.cos(t * 1.15) * 0.04;
+
+      // Occasional cute ear twitch
+      const earWave = Math.sin(t * 0.9);
+      rightEar.rotation.z = -0.34 + (earWave > 0.96 ? Math.sin(t * 28) * 0.12 : 0);
+
+      // Natural blinking
+      blinkTimer -= dt;
+      if (blinkTimer <= 0) {
+        blinkAmount += dt * 12;
+        const closeFactor = Math.sin(Math.min(blinkAmount, Math.PI));
+        const eyeScaleY = Math.max(0.12, 1.0 - closeFactor * 0.88);
+        for (const ew of catEyes) ew.scale.y = eyeScaleY;
+        if (blinkAmount >= Math.PI) {
+          blinkAmount = 0;
+          blinkTimer = 3.2 + Math.random() * 3.8;
+          for (const ew of catEyes) ew.scale.y = 1.0;
+        }
+      }
+
+      // 5. Gentle drift of distant night dust motes
+      const mp = moteGeo.attributes.position;
+      for (let i = 0; i < moteCount; i++) {
+        const b = moteBase[i];
+        mp.setY(i, b.y + Math.sin(t * 0.45 + b.phase) * 0.16);
+      }
+      mp.needsUpdate = true;
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    animate();
+  </script>
+</body>
+</html>

@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080">
+<title>周末去杭州 · 两天一夜 慢慢逛西湖</title>
+<style>
+  :root {
+    --ink: #2b2a33;
+    --paper: #f6efe3;
+    --card: #fffaf2;
+    --line: #e3d6c4;
+    --muted: #8a7d72;
+    --red: #c8372d;
+    --gold: #ffd27a;
+    --serif: "Songti SC", "STSongti-SC-Black", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", serif;
+    --sans: "PingFang SC", -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Microsoft YaHei", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--paper); }
+  body { font-family: var(--sans); color: var(--ink); }
+  .poster { position: relative; width: 1080px; height: 1440px; overflow: hidden; background: var(--paper); }
+  .poster > * { position: absolute; }
+  .scene { left: 0; top: 0; width: 1080px; height: 860px; display: block; }
+
+  /* ---------- 竖排标题 ---------- */
+  .title { left: 918px; top: 70px; width: 104px; writing-mode: vertical-rl; font-family: var(--serif); font-weight: 900;
+           font-size: 104px; line-height: 104px; letter-spacing: 6px; color: var(--ink); white-space: nowrap; }
+  .subtitle { left: 854px; top: 86px; width: 28px; writing-mode: vertical-rl; font-family: var(--serif); font-weight: 400;
+              font-size: 28px; line-height: 28px; letter-spacing: 10px; color: #5a4f4a; white-space: nowrap; }
+  .seal { left: 925.5px; top: 639.5px; width: 78px; height: 78px; border-radius: 6px; background: var(--red);
+          transform: rotate(-7deg); display: flex; align-items: center; justify-content: center;
+          font-family: var(--serif); font-weight: 900; font-size: 54px; line-height: 1; padding-top: 2px; color: #fff; }
+  .seal::before { content: ""; position: absolute; inset: 4px; border: 3px solid #f6c9b8; border-radius: 2px; }
+
+  /* ---------- 路线 ---------- */
+  .h2 { left: 64px; top: 875px; font-family: var(--serif); font-weight: 900; font-size: 46px; line-height: 60px; white-space: nowrap; }
+  .h2sub { left: 308px; top: 892px; font-family: var(--serif); font-weight: 700; font-size: 26px; line-height: 40px;
+           letter-spacing: 2px; color: var(--muted); white-space: nowrap; }
+  .rail { left: 84px; top: 966px; width: 2px; height: 410px; background: #d8cbbb; }
+  .day { left: 64px; height: 40px; width: 110px; border-radius: 20px; background: var(--ink); color: var(--paper);
+         font-size: 22px; font-weight: 600; line-height: 40px; letter-spacing: 2.5px; text-align: center; white-space: nowrap; }
+  .day.d2 { background: var(--red); }
+  .stop { left: 64px; height: 42px; line-height: 34px; white-space: nowrap; }
+  .stop i { position: absolute; left: 0; top: 0; width: 42px; height: 42px; border-radius: 50%; }
+  .stop i svg { display: block; width: 42px; height: 42px; }
+  .stop:not(.last)::after, .day::after { content: ""; position: absolute; left: 20px; top: 34px; width: 2px; height: 8px; background: #d8cbbb; }
+  .day::after { top: 36px; height: 4px; }
+  .stop time { display: inline-block; width: 78px; margin-left: 76px; font-size: 22px; font-weight: 600; color: var(--muted); }
+  .stop b { font-size: 27px; font-weight: 600; }
+  .stop small { font-size: 20px; font-weight: 500; color: var(--muted); margin-left: 10px; }
+
+  /* ---------- 地图卡片 ---------- */
+  .map { left: 638px; top: 878px; width: 384px; height: 334px; border: 2px solid var(--line); border-radius: 30px;
+         background: var(--card); box-shadow: 0 10px 30px rgba(120, 90, 50, .12); overflow: hidden; }
+  .map svg { position: absolute; left: 0; top: 0; width: 380px; height: 330px; }
+  .map h3 { position: absolute; left: 24px; top: 16px; font-size: 22px; font-weight: 600; line-height: 32px; white-space: nowrap; }
+  .map h3 small { font-size: 16px; font-weight: 500; color: var(--muted); margin-left: 8px; }
+
+  .chips { left: 640px; top: 1232px; width: 380px; display: flex; flex-wrap: wrap; gap: 12px; }
+  .chip { height: 50px; border: 2px solid #eadfce; border-radius: 18px; background: var(--card);
+          font-size: 22px; font-weight: 600; line-height: 46px; padding: 0 16px; white-space: nowrap; }
+  .chip svg { width: 22px; height: 22px; vertical-align: -3px; margin-right: 8px; }
+  .chip.dark { border: 0; background: var(--ink); color: var(--gold); line-height: 50px; padding: 0 18px; }
+
+  /* ---------- 页脚 ---------- */
+  .foot { left: 0; top: 1376px; width: 1080px; height: 64px; background: var(--ink); color: var(--paper);
+          font-size: 20px; font-weight: 500; line-height: 64px; letter-spacing: 6px; padding-left: 64px; white-space: nowrap; }
+  .foot span { position: absolute; top: 27px; width: 10px; height: 10px; border-radius: 50%; }
+</style>
+</head>
+<body>
+<div class="poster">
+
+  <!-- ================= 上半部分：西湖风景 ================= -->
+  <svg class="scene" viewBox="0 0 1080 860" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="600" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="#ffe9c9"/><stop offset="1" stop-color="#fac19f"/>
+      </linearGradient>
+      <radialGradient id="glow" cx="640" cy="330" r="190" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="#fff0d2"/><stop offset="1" stop-color="#fff0d2" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="water" x1="0" y1="596" x2="0" y2="860" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="#8fbfcf"/><stop offset="1" stop-color="#4f88a3"/>
+      </linearGradient>
+      <linearGradient id="arch" x1="0" y1="627" x2="0" y2="664" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="#8fbfcf"/><stop offset="1" stop-color="#4f88a3"/>
+      </linearGradient>
+      <linearGradient id="fade" x1="0" y1="790" x2="0" y2="860" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="#f6efe3" stop-opacity="0"/><stop offset="1" stop-color="#f6efe3"/>
+      </linearGradient>
+      <clipPath id="cc1"><rect x="100" y="100" width="300" height="126"/></clipPath>
+      <clipPath id="cc2"><rect x="440" y="60" width="160" height="62"/></clipPath>
+      <clipPath id="cc3"><rect x="720" y="70" width="230" height="94"/></clipPath>
+      <path id="bird" d="M-24 3Q-12 -9 0 3Q12 -9 24 3" fill="none" stroke="#5a4f4a" stroke-width="4" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+    </defs>
+
+    <!-- 天空 + 落日光晕 -->
+    <rect width="1080" height="600" fill="url(#sky)"/>
+    <circle cx="640" cy="330" r="190" fill="url(#glow)"/>
+
+    <!-- 云 -->
+    <g clip-path="url(#cc1)"><g fill="#fffbf3" opacity=".9">
+      <ellipse cx="154" cy="218.5" rx="27" ry="8"/><rect x="154" y="212" width="171" height="14"/>
+      <circle cx="190.65" cy="211.1" r="41.66"/><circle cx="240.2" cy="189.8" r="48.1"/>
+      <circle cx="286.9" cy="192.4" r="38.4"/><circle cx="324.7" cy="221.3" r="30.6"/>
+    </g></g>
+    <g clip-path="url(#cc2)"><g fill="#fffbf3" opacity=".6">
+      <ellipse cx="478" cy="123.5" rx="16" ry="3.5"/>
+      <circle cx="492.6" cy="123.2" r="24"/><circle cx="522.7" cy="114.2" r="27.3"/><circle cx="549.5" cy="121.3" r="23.4"/>
+    </g></g>
+    <g clip-path="url(#cc3)"><g fill="#fffbf3" opacity=".75">
+      <ellipse cx="773" cy="157" rx="34" ry="17"/><rect x="773" y="150" width="127" height="14"/>
+      <circle cx="790" cy="143" r="30.5"/><circle cx="831.8" cy="132.7" r="37.7"/>
+      <circle cx="872.3" cy="135.5" r="27.75"/><circle cx="900.2" cy="159.7" r="21.1"/>
+    </g></g>
+
+    <!-- 落日 -->
+    <circle cx="640" cy="330" r="86" fill="#ff8a5b" stroke="#ffb48a" stroke-width="10" stroke-dasharray="4 18"/>
+
+    <!-- 飞鸟 -->
+    <use id="b1" href="#bird" transform="translate(444 207)"/>
+    <use id="b2" href="#bird" transform="translate(780 193.5) scale(.833)"/>
+    <use id="b3" href="#bird" transform="translate(518 247.8) scale(.75)"/>
+    <use id="b4" href="#bird" transform="translate(396 268) scale(.667)"/>
+
+    <!-- 远山 -->
+    <path fill="#cdb9d8" d="M0 519.7C6.7 517 26.7 508.6 40 503.2C53.3 497.8 66.7 492.2 80 487C93.3 481.8 106.7 476.7 120 472.2C133.3 467.7 146.7 463.5 160 460C173.3 456.5 186.7 453.4 200 451C213.3 448.6 228.3 446.8 240 445.8C251.7 444.8 260 444.7 270 444.8C280 444.9 288.3 445.4 300 446.5C311.7 447.6 327.3 450.3 340 451.5C352.7 452.7 366 453.3 376 453.5C386 453.7 392.7 453.1 400 452.6C407.3 452.1 413.3 451.2 420 450.3C426.7 449.4 433.3 448.3 440 447.2C446.7 446.1 450 445.5 460 443.5C470 441.5 486.7 437.7 500 435C513.3 432.3 526.7 429.5 540 427.5C553.3 425.5 570 423.8 580 423C590 422.2 593.3 422.4 600 422.5C606.7 422.6 610 422.2 620 423.5C630 424.8 646.7 427.3 660 430C673.3 432.7 686.7 436.6 700 439.5C713.3 442.4 726.7 445.3 740 447.5C753.3 449.7 766.7 451.3 780 452.5C793.3 453.7 810 454.3 820 454.7C830 455.1 833.3 455.1 840 455C846.7 454.9 850 454.9 860 454.3C870 453.7 886.7 452.4 900 451.2C913.3 450 926.7 448.7 940 447C953.3 445.3 966.7 443.2 980 440.8C993.3 438.4 1006.7 435.4 1020 432.7C1033.3 429.9 1050 426.4 1060 424.3C1070 422.2 1076.7 421 1080 420.3V600H0Z"/>
+    <path fill="#9db6c8" d="M0 559.8C6.7 557.2 26.7 548.8 40 544C53.3 539.2 66.7 534.9 80 531.2C93.3 527.5 106.7 524.6 120 522C133.3 519.4 146.7 517.4 160 515.8C173.3 514.2 190 513.1 200 512.5C210 511.9 213.3 512.2 220 512.2C226.7 512.2 230 512.1 240 512.8C250 513.5 266.7 514.8 280 516.5C293.3 518.2 306.7 521.2 320 523C333.3 524.8 346.7 527.3 360 527C373.3 526.7 386.7 524.5 400 521C413.3 517.5 426.7 510.8 440 506C453.3 501.2 470 495 480 492C490 489 493.3 489.1 500 488.2C506.7 487.3 513.3 486.7 520 486.5C526.7 486.3 533.3 486.4 540 487C546.7 487.6 550 488 560 490C570 492 586.7 496.1 600 499C613.3 501.9 626.7 504.9 640 507.5C653.3 510.1 666.7 512.7 680 514.5C693.3 516.3 708.3 517.6 720 518.5C731.7 519.4 740 519.8 750 519.7C760 519.7 768.3 519.5 780 518.2C791.7 517 806.7 515.3 820 512.2C833.3 509.1 846.7 504.2 860 499.8C873.3 495.4 890 489.1 900 485.8C910 482.5 913.3 481.9 920 480.2C926.7 478.5 933.3 476.9 940 475.6C946.7 474.3 953.3 473.3 960 472.6C966.7 471.9 973.3 471.3 980 471.6C986.7 471.9 993.3 472.8 1000 474.3C1006.7 475.8 1013.3 478.6 1020 480.5C1026.7 482.4 1033.3 483.9 1040 486C1046.7 488.1 1053.3 490.7 1060 493C1066.7 495.3 1076.7 498.7 1080 499.8V600H0Z"/>
+
+    <!-- 雷峰塔 -->
+    <g>
+      <rect x="417" y="290" width="6" height="30" fill="#5b3a2e"/>
+      <circle cx="420" cy="288" r="7" fill="#e7b54d"/>
+      <g fill="#c8553d">
+        <rect x="406" y="322" width="28" height="34"/><rect x="396" y="356" width="48" height="38"/><rect x="388" y="394" width="64" height="42"/>
+      </g>
+      <rect x="380" y="436" width="80" height="46" fill="#b84a34"/>
+      <g fill="#5b3a2e">
+        <path id="e1" d="M380 330Q420 316 460 330L454 322H386Z"/>
+        <path id="e2" d="M368 362Q420 344 472 362L464 354H376Z"/>
+        <path id="e3" d="M356 400Q420 380 484 400L474 392H366Z"/>
+        <path id="e4" d="M344 442Q420 420 496 442L484 434H356Z"/>
+      </g>
+      <g fill="#ffd27a">
+        <rect x="416" y="334" width="8" height="12" rx="3"/>
+        <rect x="406" y="368" width="8" height="14" rx="3"/><rect x="426" y="368" width="8" height="14" rx="3"/>
+        <rect x="400" y="408" width="9" height="16" rx="3"/><rect x="416" y="408" width="9" height="16" rx="3"/><rect x="432" y="408" width="9" height="16" rx="3"/>
+        <rect x="394" y="452" width="10" height="18" rx="3"/><rect x="415" y="452" width="10" height="18" rx="3"/><rect x="436" y="452" width="10" height="18" rx="3"/>
+      </g>
+    </g>
+
+    <!-- 近山 -->
+    <path fill="#6e9c8e" d="M8 596C10 595 14.7 592.7 20 590.3C25.3 587.9 33.3 584.5 40 581.8C46.7 579 53.3 576.3 60 573.8C66.7 571.3 73.3 569.1 80 567C86.7 564.9 93.3 563.1 100 561.3C106.7 559.5 113.3 557.8 120 556.3C126.7 554.8 133.3 553.5 140 552.3C146.7 551.1 153.3 550.1 160 549.3C166.7 548.5 173.3 548 180 547.5C186.7 547 193.3 546.7 200 546.5C206.7 546.3 213.3 546.4 220 546.5C226.7 546.6 233.3 547 240 547.3C246.7 547.6 253.3 548.5 260 548.3C266.7 548 273.3 547.3 280 545.8C286.7 544.3 293.3 542.1 300 539.3C306.7 536.5 313.3 532.6 320 528.8C326.7 525 333.3 520.5 340 516.3C346.7 512.1 353.3 507.5 360 503.7C366.7 499.9 373.3 496.5 380 493.7C386.7 490.9 393.3 488.6 400 487C406.7 485.4 413.3 484.4 420 484C426.7 483.6 433.3 483.7 440 484.3C446.7 484.9 453.3 485.8 460 487.5C466.7 489.2 473.3 491.7 480 494.5C486.7 497.3 493.3 500.8 500 504.5C506.7 508.2 513.3 512.5 520 516.5C526.7 520.5 533.3 524.5 540 528.5C546.7 532.5 553.3 536.8 560 540.5C566.7 544.2 573.3 547.2 580 550.5C586.7 553.8 593.3 557.4 600 560.3C606.7 563.2 613.3 565.7 620 568C626.7 570.3 633.3 572.3 640 574C646.7 575.7 653.3 576.9 660 578C666.7 579.1 673.3 580.1 680 580.8C686.7 581.5 693.3 581.7 700 582C706.7 582.3 713.3 582.4 720 582.5C726.7 582.6 733.3 582.5 740 582.5C746.7 582.5 753.3 582.3 760 582.3C766.7 582.3 773.3 582.2 780 582.5C786.7 582.8 793.3 583.2 800 583.8C806.7 584.4 813.3 585 820 586C826.7 587 833.3 588.6 840 590C846.7 591.4 855.3 593.500 860 594.500C864.700 595.500 866.700 595.800 868 596V600H8Z"/>
+    <path fill="#6e9c8e" d="M1023 596C1025.500 595.700 1032.500 594.900 1038 594.300C1043.500 593.700 1049 593 1056 592.300C1063 591.600 1076 590.400 1080 590V600H1023Z"/>
+
+    <!-- 湖水 + 波纹 -->
+    <rect y="596" width="1080" height="264" fill="url(#water)"/>
+    <g stroke="#d6eef3" stroke-opacity=".8" stroke-width="3" stroke-linecap="round">
+      <path d="M520 640H610M760 640H830M650 660H710M950 670H1008.500M560 690H680M820 700H940M600 740H680M880 760H940M500 790H640M720 800H810"/>
+    </g>
+
+    <!-- 断桥 -->
+    <path id="brg" fill="#efe5d6" d="M40 664V640Q120.5 575.5 214.5 576Q284 576 400 640V664Z"/>
+    <path id="hole" fill="url(#arch)" d="M110 664Q181 593.5 260 658.5V664Z"/>
+    <g fill="#b9a58f">
+      <rect x="70" y="604" width="6" height="22"/><rect x="120" y="586" width="6" height="22"/><rect x="170" y="576" width="6" height="22"/>
+      <rect x="220" y="578" width="6" height="22"/><rect x="270" y="590" width="6" height="22"/><rect x="320" y="608" width="6" height="22"/>
+    </g>
+    <path id="deck" fill="none" stroke="#b9a58f" stroke-width="5" d="M40 640Q120.5 575.5 214.5 576Q284 576 400 640"/>
+
+    <!-- 乌篷船 -->
+    <path id="cano" fill="#3d3a44" d="M650 736Q690 680 740 736Z"/>
+    <path id="carc" fill="none" stroke="#6b6672" stroke-width="3" d="M660 736Q690 696 730 736"/>
+    <rect x="758" y="712" width="12" height="24" fill="#4f7f74"/>
+    <circle cx="764" cy="702" r="9" fill="#f2c9a0"/>
+    <path id="hat" fill="#d9b26b" d="M744 702L764 684L786 702Z"/>
+    <path id="hull" fill="#2b2a33" d="M610 736Q700 770 790 736L780 750Q700 776 620 750Z"/>
+    <path id="pole" stroke="#5b3a2e" stroke-width="5" stroke-linecap="round" d="M788 676L816 768"/>
+
+    <!-- 水面向纸面过渡 -->
+    <rect y="790" width="1080" height="70" fill="url(#fade)"/>
+
+    <!-- 垂柳 -->
+    <g fill="none" stroke="#4f7a3a" stroke-linecap="round">
+      <use id="wA" href="#willow" stroke-width="2.5"/>
+      <use id="wB" href="#willow" stroke-width="3.4" stroke-dasharray="1 9"/>
+    </g>
+    <defs>
+      <g id="willow">
+        <path id="w1" d="M10 0Q40 160.2 14.1 329.2"/><path id="w2" d="M40 0Q73.8 139.2 58.2 268.5"/><path id="w3" d="M70 0Q88.2 107.5 104 219.8"/><path id="w4" d="M100 0Q129.8 89.2 122.1 180"/>
+        <path id="w5" d="M130 0Q140.2 71 170.2 140.5"/><path id="w6" d="M160 0Q179.8 49.5 178 98.5"/><path id="w7" d="M190 0Q200.2 35.5 220 70.5"/>
+      </g>
+    </defs>
+  </svg>
+
+  <div class="subtitle">两天一夜 · 慢慢逛西湖</div>
+  <div class="title">周末去杭州</div>
+  <div class="seal">杭</div>
+
+  <!-- ================= 下半部分：路线 ================= -->
+  <div class="h2">路线怎么走</div>
+  <div class="h2sub">7 站 · 全程步行加骑车</div>
+
+  <div class="rail"></div>
+  <div class="day" style="top:946px">DAY 1</div>
+  <div class="stop" style="top:994px">
+    <i style="background:#9db6c8"><svg viewBox="0 0 42 42"><path id="i1a" d="M11 25Q21 11 31 25" fill="none" stroke="#fff" stroke-width="3"/><rect id="i1b" x="11" y="25.5" width="20" height="3" fill="#fff"/></svg></i>
+    <time>08:30</time><b>断桥看早湖</b>
+  </div>
+  <div class="stop" style="top:1040px">
+    <i style="background:#6e9c8e"><svg viewBox="0 0 42 42"><g id="i2" fill="none" stroke="#fff" stroke-width="2.5"><circle class="i2w" cx="15" cy="25" r="4"/><circle class="i2w" cx="27" cy="25" r="4"/><path id="i2f" d="M15 25L20 17H25L27 25"/></g></svg></i>
+    <time>10:00</time><b>白堤骑车</b><small>约 40 分钟</small>
+  </div>
+  <div class="stop" style="top:1086px">
+    <i style="background:#e7b54d"><svg viewBox="0 0 42 42"><path id="i3b" d="M12 20H30Q29 29 21 29Q13 29 12 20Z" fill="#fff"/><path id="i3s" d="M17.1 10.9q1.6 3.25 0 6.5M22.1 10.9q1.6 3.25 0 6.5" fill="none" stroke="#fff" stroke-width="2"/></svg></i>
+    <time>12:30</time><b>小笼包配片儿川</b>
+  </div>
+  <div class="stop last" style="top:1132px">
+    <i style="background:#c8553d"><svg viewBox="0 0 42 42"><path id="i4" d="M21 11L24 16H18ZM16 18H26L24 23H18ZM14 25H28L26 31H16Z" fill="#fff"/></svg></i>
+    <time>16:30</time><b>雷峰塔看日落</b>
+  </div>
+
+  <div class="day d2" style="top:1186px">DAY 2</div>
+  <div class="stop" style="top:1233.5px">
+    <i style="background:#4f7a3a"><svg viewBox="0 0 42 42"><path id="i5b" d="M13 18H26V22.4Q25.5 28.9 19.5 29.1Q13.5 28.9 13 22.4Z" fill="#fff"/><circle id="i5h" cx="27.6" cy="22" r="2" fill="none" stroke="#fff" stroke-width="2"/></svg></i>
+    <time>07:00</time><b>龙井村喝头茶</b>
+  </div>
+  <div class="stop" style="top:1279.5px">
+    <i style="background:#9b6fb0"><svg viewBox="0 0 42 42"><path id="i6" d="M21 13L30 19V30H23V23H19V30H12V19Z" fill="#fff"/></svg></i>
+    <time>11:00</time><b>河坊街逛吃</b>
+  </div>
+  <div class="stop last" style="top:1325.5px">
+    <i style="background:#4f88a3"><svg viewBox="0 0 42 42"><path id="i7a" d="M17 23L21.5 18.5L26 23Z" fill="#fff"/><path id="i7b" d="M12.5 24.5Q21 30.5 29.5 24.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></i>
+    <time>14:00</time><b>坐船游湖</b><small>收尾</small>
+  </div>
+
+  <!-- 手绘地图 -->
+  <div class="map">
+    <svg viewBox="640 880 380 330">
+      <path id="lake" fill="#cfe4ea" d="M950 994.6C950.2 995.5 950.7 996.8 951.4 999.9C952.1 1003 953.4 1008.7 954.1 1013.2C954.8 1017.6 955.3 1022.1 955.5 1026.6C955.8 1031.1 955.8 1035.6 955.5 1040C955.2 1044.4 954.6 1048.9 953.7 1053.2C952.9 1057.6 951.8 1061.9 950.5 1066C949.2 1070.2 947.6 1074.3 945.7 1078.2C943.9 1082.2 941.7 1086 939.4 1089.6C937.1 1093.2 934.7 1096.7 932.1 1100.1C929.6 1103.5 927 1106.8 924.1 1109.9C921.3 1112.9 918.3 1115.8 915.2 1118.5C912.1 1121.2 908.8 1123.7 905.5 1126C902.1 1128.3 898.7 1130.5 895.1 1132.4C891.6 1134.3 887.9 1135.9 884.2 1137.3C880.5 1138.8 876.7 1140 872.9 1140.9C869.2 1141.9 865.3 1142.5 861.5 1143.2C857.7 1143.8 854 1144.5 850.3 1144.8C846.5 1145.2 842.8 1145.1 839.1 1145.2C835.3 1145.2 831.7 1145.2 828 1145C824.3 1144.8 820.7 1144.4 817.1 1144C813.4 1143.6 809.8 1143.1 806.2 1142.5C802.6 1141.9 799 1141.2 795.4 1140.4C791.7 1139.7 788.1 1138.9 784.4 1138C780.7 1137.1 776.9 1136.1 773.2 1134.9C769.5 1133.7 765.7 1132.4 762.1 1130.7C758.5 1129.1 754.9 1127.1 751.5 1125C748 1122.9 744.5 1120.6 741.3 1118.1C738.1 1115.5 735.1 1112.6 732.2 1109.6C729.4 1106.6 726.5 1103.4 724.2 1099.9C721.8 1096.5 719.9 1092.7 718 1089C716.1 1085.2 714.4 1081.3 713 1077.4C711.6 1073.4 710.6 1069.3 709.6 1065.2C708.7 1061 707.7 1056.9 707.2 1052.7C706.6 1048.5 706.4 1044.3 706.2 1040C706 1035.7 705.9 1031.5 706 1027.2C706.2 1022.9 706.5 1018.6 706.9 1014.3C707.3 1009.9 707.6 1005.5 708.3 1001.1C708.9 996.7 709.5 992.1 710.9 987.9C712.3 983.6 714.2 979.5 716.4 975.6C718.6 971.7 721.1 967.9 724 964.5C726.9 961 730.2 957.9 733.7 955.1C737.1 952.3 741 949.8 744.8 947.6C748.7 945.5 752.8 943.7 756.8 942.1C760.9 940.5 765 939.1 769.1 938C773.3 937 777.5 936.5 781.6 935.8C785.7 935.2 789.6 934.5 793.6 934.2C797.6 933.8 801.6 933.9 805.4 933.8C809.3 933.8 813.1 933.9 816.9 934C820.6 934.1 824.3 934.2 828 934.5C831.7 934.8 835.3 935.1 839 935.5C842.6 935.9 846.3 936.4 849.9 937C853.5 937.6 857.2 938.3 860.8 939C864.4 939.8 868.1 940.7 871.8 941.7C875.4 942.7 879.1 943.8 882.8 945.1C886.5 946.4 890.1 947.9 893.8 949.5C897.4 951.1 901.1 952.8 904.8 954.7C908.4 956.6 912.1 958.7 915.7 961C919.2 963.4 922.7 966 926.1 968.8C929.4 971.5 932.7 974.5 935.9 977.7C939.2 980.8 943 985 945.3 987.8C947.7 990.6 949.2 993.5 950 994.6Z"/>
+      <g fill="#b7d3a8">
+        <circle cx="940" cy="940" r="26"/><circle cx="970" cy="970" r="18"/><circle cx="686" cy="1130" r="22"/><circle cx="710" cy="1160" r="14"/>
+      </g>
+      <path id="mbr" fill="none" stroke="#efe5d6" stroke-width="8" stroke-linecap="round" d="M768.5 974Q822.8 998.5 870.5 980"/>
+      <g id="route" fill="none" stroke="#c8372d" stroke-width="4" stroke-linecap="round" stroke-dasharray="9 9">
+        <path id="r1" d="M752 972C784.5 953.1 831.4 955.7 876 980" stroke-dashoffset="-0.125"/><path id="r2" d="M876 980Q911.9 998.3 932 1040" stroke-dashoffset="2.75"/><path id="r3" d="M932 1040Q919.2 1088 902 1102" stroke-dashoffset="11.62"/>
+        <path id="r4" d="M902 1102C872.5 1124 833.5 1130 790 1118" stroke-dashoffset="9"/><path id="r5" d="M790 1118C750.7 1106 734.4 1092 738 1076" stroke-dashoffset="0.125"/><path id="r6" d="M738 1076C729.5 1075 727.4 1061 732 1030" stroke-dashoffset="-0.875"/>
+      </g>
+      <g fill="#2b2a33"><circle cx="752" cy="972" r="16"/><circle cx="876" cy="980" r="16"/><circle cx="932" cy="1040" r="16"/><circle cx="902" cy="1102" r="16"/></g>
+      <g fill="#c8372d"><circle cx="790" cy="1118" r="16"/><circle cx="738" cy="1076" r="16"/><circle cx="732" cy="1030" r="16"/></g>
+      <g fill="#fff" font-size="17" font-weight="700" text-anchor="middle" font-family="'PingFang SC', -apple-system, 'Helvetica Neue', sans-serif">
+        <text x="752" y="978">1</text><text x="876" y="986">2</text><text x="932" y="1046">3</text><text x="902" y="1108">4</text>
+        <text x="790" y="1124">5</text><text x="738" y="1082">6</text><text x="732" y="1036">7</text>
+      </g>
+      <circle id="cring" cx="976" cy="1162" r="24" fill="#fff" stroke="#eadfce" stroke-width="2"/>
+      <path id="cred" fill="#c8372d" d="M976 1146L983 1164H969Z"/><path id="ctan" fill="#b9a58f" d="M976 1178L983 1164H969Z"/>
+      <text id="cn" x="976" y="1136" font-size="14" font-weight="600" text-anchor="middle" fill="#2b2a33" font-family="'PingFang SC', -apple-system, 'Helvetica Neue', sans-serif">N</text>
+    </svg>
+    <h3>西湖<small>约 6.5 平方公里</small></h3>
+  </div>
+
+  <div class="chips">
+    <div class="chip"><svg viewBox="1 1 22 22"><circle cx="12" cy="12" r="5" fill="#e7b54d"/><g stroke="#e7b54d" stroke-width="2.6" stroke-linecap="round"><path d="M12 1.500V4.500M12 19.500V22.500M1.500 12H4.500M19.500 12H22.500M4.600 4.600L6.700 6.700M17.300 17.300L19.400 19.400M4.600 19.400L6.700 17.300M17.300 6.700L19.400 4.600"/></g></svg>晴 18°C</div>
+    <div class="chip">人均 ¥680</div>
+    <div class="chip dark">2.3 万步</div>
+  </div>
+
+  <!-- 页脚 -->
+  <div class="foot">WEEKEND · HANGZHOU · 2027
+    <span style="left:970px;background:#ffd27a"></span><span style="left:988px;background:#c8372d"></span><span style="left:1006px;background:#6e9c8e"></span>
+  </div>
+</div>
+</body>
+</html>

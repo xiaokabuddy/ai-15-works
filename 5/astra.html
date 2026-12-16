@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fff4dc">
+<title>小店的这一年 · 2026 社区咖啡小店年度报告</title>
+<meta name="description" content="开门 348 天，递出 61,320 杯。写给每一个推门进来的你。">
+<style>
+*{box-sizing:border-box}
+:root{--paper:#fff4dc;--ink:#40241b;--red:#da4829;--gold:#ffb742;--sage:#82936b;--type:Georgia,'Times New Roman',serif;--song:'Songti SC','STSong','Noto Serif CJK SC','Source Han Serif SC',SimSun,serif;--edge:clamp(20px,5.7vw,90px);--air:max(72px,calc(54px + env(safe-area-inset-top)));--foot:max(70px,calc(52px + env(safe-area-inset-bottom)))}
+html,body{margin:0;color:var(--ink);background:var(--paper);font-family:'PingFang SC','Microsoft Yahei',system-ui,sans-serif}
+html{scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior-y:none}
+::-webkit-scrollbar{display:none}
+button{appearance:none;border:0;margin:0;padding:0;font:inherit;background:none;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid #bb7527;outline-offset:4px}
+svg{display:block;overflow:visible}
+.defs{position:absolute;width:0;height:0;overflow:hidden}
+.grain{position:fixed;inset:0;pointer-events:none;z-index:5;opacity:.105;mix-blend-mode:multiply;overflow:hidden;width:100%;height:100%}
+header,footer{position:fixed;left:var(--edge);right:var(--edge);z-index:6;display:flex;align-items:center;transition:color .35s;pointer-events:none}
+header{top:max(env(safe-area-inset-top),clamp(18px,4vh,48px));gap:12px}
+footer{bottom:max(env(safe-area-inset-bottom),clamp(19px,4vh,48px));justify-content:center;height:36px}
+header button,footer button{pointer-events:auto}
+.brand{margin-right:auto;display:flex;align-items:center;gap:10px;font-weight:800;font-size:16px;letter-spacing:.1em}
+.brand svg{width:42px;height:42px}
+.round{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;border:1.6px solid currentColor;background:transparent;transition:transform .25s}
+.round svg{width:22px;height:22px}
+.round:active{transform:scale(.9)}
+#sound[aria-pressed=true]{background:var(--red);border-color:var(--red);color:white}
+#sound[aria-pressed=true] .slash{display:none}
+#sound[aria-pressed=true] svg{animation:sway 2s infinite ease-in-out}
+.night header,.night footer{color:var(--paper)}
+#next{display:flex;align-items:center;gap:10px;font-size:13px;letter-spacing:2.5px;font-weight:550;min-height:44px}
+#next svg{height:21px;width:18px;animation:bob 1.9s ease-in-out infinite}
+#count{position:absolute;right:0;display:flex;align-items:center;gap:12px;font:600 15px var(--type);letter-spacing:.05em;font-variant-numeric:lining-nums tabular-nums}
+#count span{opacity:.64;font-weight:400}
+.track{width:clamp(48px,6vw,106px);height:2px;background:color-mix(in srgb,currentColor 22%,transparent);position:relative}
+.track:before{content:'';position:absolute;inset:0;background:var(--red);transform:scaleX(var(--progress,.1));transform-origin:left;transition:transform .55s}
+.mobile{display:none}
+section{scroll-snap-align:start;scroll-snap-stop:always;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:var(--air) 0 var(--foot);overflow:hidden;background:var(--bg,var(--paper));--accent:var(--red)}
+.wrap{width:min(88vw,1180px);display:grid;align-items:center;justify-items:center;grid-template-columns:44% 56%;margin:auto}
+.words{width:100%;z-index:1;position:relative;padding-left:3%}
+.art{width:100%;max-height:65vh;position:relative;isolation:isolate}
+.cover .wrap{width:min(88vw,1280px);grid-template-columns:44% 56%}
+.cover .words{text-align:center;padding:0}
+.year{width:93%;margin:0 auto 2%;color:var(--red)}
+h1,h2,p,figure{margin:0}
+h1,h2{font-family:var(--song);font-weight:900;line-height:1.32;letter-spacing:.025em;-webkit-text-stroke:.025em}
+h1{font-size:min(5.6vw,82px);white-space:nowrap}
+.dedication{display:flex;align-items:center;justify-content:center;gap:14px;font-size:clamp(15px,1.35vw,21px);letter-spacing:.14em;margin-top:6%}
+.dedication:before,.dedication:after{content:'';width:1.55em;height:1.5px;background:var(--red);transform:rotate(-5deg)}
+.dedication:after{transform:rotate(5deg)}
+.shop{width:106%;margin-left:0}
+.kicker{display:flex;gap:10px;align-items:center;margin-bottom:clamp(16px,3.2vh,36px);font-size:14px;font-weight:750;color:var(--accent);letter-spacing:.16em}
+.kicker:before{content:'';width:26px;height:2px;background:currentColor}
+h2{font-size:clamp(34px,3.65vw,58px)}
+.number{font: bold min(8.8vw,132px)/1.1 var(--type);letter-spacing:-.055em;color:var(--accent);font-variant-numeric:lining-nums;white-space:nowrap;margin:.1em 0 .16em}
+.number small{font:800 .3em var(--song);margin-left:.25em}
+.copy{font-size:clamp(16px,1.32vw,21px);letter-spacing:.04em;line-height:1.95;margin-top:1em}
+.copy b{color:var(--accent)}
+#rain{--bg:#dce8e6;--accent:#a73c20}
+#latte{--bg:#ffe3b3}
+#night{--bg:#263448;color:#fff4dc;--accent:#ffbb57}
+#busy{--bg:#ffd8c4}
+#regular{--bg:#e5e7cc}
+#end{--bg:#ffe7bc}
+#end h2{font-size:min(4.7vw,72px)}
+#again{display:inline-flex;gap:10px;align-items:center;border-bottom:1.5px solid;padding:8px 2px;margin-top:1.6em;font-size:15px;letter-spacing:.1em}
+#again svg{width:19px;transition:transform .45s}
+#again:hover svg{transform:rotate(-90deg)}
+.graph{width:86%;margin-left:auto}
+figcaption{display:flex;align-items:center;gap:14px;font-size:14px;letter-spacing:.08em;font-weight:bold;margin-bottom:clamp(14px,3vh,32px)}
+figcaption svg{width:2.55em;height:2.55em;flex-shrink:0}
+figcaption:after{content:'';flex:1;height:1px;background:currentColor;opacity:.3}
+.bars{display:grid;gap:clamp(15px,3.5vh,40px)}
+.bar{display:grid;grid-template-columns:4.7em 1fr 4.1em;gap:12px;align-items:center;font-size:clamp(14px,1.25vw,20px);white-space:nowrap}
+.bar b{font:700 1.16em var(--type);text-align:right;font-variant-numeric:lining-nums tabular-nums}
+.bar i,.column i{background:#ac6e46;display:block;transform-origin:left;border-radius:2px 10px 10px 2px;height:1.02em;width:var(--v)}
+.bar.hot{font-weight:bold;color:#b23818}
+.hot i{background:var(--red)}
+#time{--bg:#ffebc1}
+#time .graph{position:relative}
+#time .bar i{background:#837d52}
+#time .hot i{background:var(--red)}
+#books .number{font-size:min(8vw,116px)}
+.months{display:flex;height:clamp(125px,26vh,268px)}
+.column{flex:1;display:flex;align-items:center;justify-content:flex-end;flex-direction:column;gap:9px;font:600 14px var(--type);font-variant-numeric:lining-nums}
+.column i{width:68%;height:calc(var(--v) * .88);transform-origin:bottom;border-radius:30px 30px 2px 2px;background:#cb9972;transition:background .25s}
+.column[aria-pressed=true]{color:#ae3419}
+.column[aria-pressed=true] i{background:var(--red)}
+.readout{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:16px;font-size:14px;gap:8px}
+.readout b{color:#b1381e;font-size:1.25em}
+.hint{margin-top:18px;text-align:center;letter-spacing:.1em;font-size:12px;opacity:.73}
+dialog{width:min(88vw,416px);border:none;border-radius:22px;background:var(--paper);color:var(--ink);padding:24px 30px;max-height:88vh}
+dialog::backdrop{background:#321e16a8}
+nav{display:grid}
+nav button{text-align:left;padding:12px 4px;border-top:1px dashed #40241b40;font-weight:600;letter-spacing:.08em}
+nav em{font-family:var(--type);margin-right:18px}
+nav [aria-current=true]{color:var(--red)}
+.dialogtop{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;font:900 23px var(--song)}
+#close{width:36px;height:36px;font:28px/1 system-ui}
+html:has(dialog[open]){overflow:hidden}
+dialog:not([open]){display:none}
+@keyframes bob{50%{transform:translateY(5px)}}
+@keyframes sway{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(9deg)}}
+@keyframes drift{0%{transform:translateY(4px);opacity:0}40%{opacity:1}100%{transform:translate(3px,-13px);opacity:0}}
+@keyframes appear{from{opacity:.35;transform:translateY(16px)}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes rise{from{transform:scaleY(0)}}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.12)}}
+@keyframes fall{from{transform:translate(6px,-13px);opacity:.1}to{transform:translate(-5px,15px);opacity:1}}
+.steam path{animation:drift 3s infinite ease-in-out}
+.steam path:nth-child(2){animation-delay:-1.4s}
+.steam path:nth-child(3){animation-delay:-.6s}
+.eyes{transform-origin:center;transform-box:fill-box;animation:blink 5s infinite}
+.heart,.spark{animation:sway 3s infinite ease-in-out;transform-origin:center;transform-box:fill-box}
+.spark{animation-duration:4s}
+.drops path{animation:fall 1.4s ease-in-out infinite}
+.drops path:nth-child(even){animation-delay:-.75s}
+.active .words{animation:appear .62s both ease-out}
+.active .art,.active .graph{animation:appear .8s both ease-out}
+.active .bar i{animation:grow .76s .12s both ease-out}
+.active .column i{animation:rise .6s both ease-out;animation-delay:var(--delay)}
+@media(max-width:819px),(max-aspect-ratio:11/10){
+:root{--edge:6vw}
+header{top:max(env(safe-area-inset-top),2.8vh);gap:10px}
+footer{bottom:max(env(safe-area-inset-bottom),2.5vh)}
+.round{width:38px;height:38px}
+.brand{font-size:14px;gap:7px}
+.brand svg{width:36px;height:36px}
+.wrap,.cover .wrap{width:min(88vw,56vh,560px);grid-template-columns:100%;text-align:center;row-gap:clamp(20px,4.5vh,60px)}
+.cover .wrap{width:min(92vw,53vh,560px);row-gap:clamp(15px,3.4vh,46px)}
+.words{padding:0}
+.year{width:81%;margin-bottom:1%}
+h1{font-size:min(11.4vw,6.6vh,68px)}
+.dedication{margin-top:4.8%;font-size:clamp(13px,min(3.75vw,2.15vh),21px);gap:10px}
+.kicker{justify-content:center;margin-bottom:1.65vh;font-size:13px}
+.kicker:after{content:'';width:26px;height:2px;background:currentColor}
+h2{font-size:min(8vw,4.85vh,52px)}
+#end h2{font-size:min(10vw,5.55vh,60px)}
+.number,#books .number{font-size:min(19.5vw,10.5vh,115px);margin:.06em 0}
+.copy{font-size:clamp(14px,min(3.98vw,2.2vh),22px);margin-top:1.4vh;line-height:1.8}
+.art{width:min(100%,46vh);max-height:36vh}
+.shop{width:104%;max-height:39vh}
+.graph{width:96%;margin:0 auto;text-align:left}
+.bars{gap:min(2.6vh,24px)}
+.bar{gap:8px;font-size:clamp(13px,3.6vw,18px)}
+figcaption{font-size:13px;margin-bottom:2.3vh}
+#next{font-size:12px;gap:7px;letter-spacing:2px}
+#next svg{height:18px}
+#count{gap:6px;font-size:13px}
+.track{width:30px}
+.desktop{display:none}.mobile{display:inline}
+.months{height:21vh}
+.readout{font-size:13px}
+#again{margin-top:1vh}
+}
+@media(max-height:620px) and (orientation:portrait){
+:root{--air:62px;--foot:55px}
+header{top:12px}footer{bottom:10px}
+.wrap{row-gap:15px}.copy{line-height:1.55}
+#count{gap:4px}.track{width:20px}
+}
+@media(max-height:540px) and (orientation:landscape){
+:root{--air:55px;--foot:46px}
+header{top:8px}footer{bottom:4px}
+.wrap,.cover .wrap{width:88vw;grid-template-columns:44% 56%;text-align:left}
+.year{width:75%}h1{font-size:5vw}.dedication{margin-top:3%;font-size:12px}
+h2,#end h2{font-size:4vw}.copy{font-size:13px;margin-top:6px}.number,#books .number{font-size:8vw}
+.kicker{justify-content:flex-start;margin-bottom:8px}.kicker:after{display:none}
+.art,.shop{max-height:62vh;width:100%}.graph{width:90%}.bars{gap:12px}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg aria-hidden="true" class="grain"><filter id="noise"><feTurbulence type="fractalNoise" baseFrequency=".78" numOctaves="3" stitchTiles="stitch"/></filter><rect width="100%" height="100%" filter="url(#noise)"/></svg>
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<g id="heart" fill="#de4729" stroke="none"><path d="M0 7C-17-4-8-13 0-6C7-14 18-5 0 7"/></g>
+<g id="star" fill="currentColor" stroke="none"><path d="M0-14Q2-2 11 0Q2 2 0 14Q-2 2-11 0Q-2-2 0-14"/></g>
+<g id="logo" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none">
+<path d="M5 17Q4 33 14 36H25Q34 32 33 17ZM33 20C45 15 44 30 32 29M3 40Q19 43 36 39M14 12C18 8 10 7 15 3M23 12C29 8 18 6 24 1"/>
+<path d="M13 23v2m10-2v2m-8 4q3 4 6 0"/>
+</g>
+<g id="cat" stroke="#40241b" stroke-width="3.4" fill="#ffb450" stroke-linecap="round" stroke-linejoin="round">
+<path d="M35 76Q56 88 67 71C79 52 50 55 58 43C65 34 88 53 78 73Q70 92 37 87Z"/>
+<path d="M10 34Q-9 63 4 83Q10 89 44 86C65 83 53 53 39 34Z"/>
+<path d="M18 44Q4 57 12 84L30 85Q40 53 18 44" fill="#fff4dc" stroke="none"/>
+<path d="M4 17L5-3L20 8Q27 6 34 8L47-2L48 20C62 48-9 54 4 17Z"/>
+<path d="M20 9l1 6m7-7-1 6M6 32l-8-1m8 5-7 3m46-7 10-2m-9 6 9 3M14 61l-1 17q-8 8 3 9q7 0 6-8V65m1 17q2 8 11 4l-1-24m18-3-7 1m10 8-7 1m26-12 6-3m-9 15 8 3" fill="none"/>
+<g class="eyes" fill="#40241b" stroke="none"><ellipse cx="15" cy="24" rx="2.3" ry="3.5"/><ellipse cx="34" cy="24" rx="2.3" ry="3.5"/></g>
+<path d="M20 31q2 3 5-1q2 3 5 0m-6-2h2" fill="none" stroke-width="2.3"/>
+</g>
+<g id="pot" stroke="#40241b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+<g fill="#899863"><path d="M27 72C-2 61-15 38-9 32Q12 30 27 72ZM28 73Q4 5 17 1Q34-7 28 73ZM29 72C34 24 50 5 58 10Q69 21 29 72ZM30 73Q57 32 69 40Q76 56 30 73Z"/>
+<path fill="none" d="M29 74L5 46M28 71L21 20m8 48 21-42M37 66l18-15"/></g>
+<path d="M1 70L9 112Q27 117 48 112L54 70Z" fill="#cf6337"/>
+<path fill="#fa9852" d="M-2 68Q25 70 57 68L56 79Q28 81-2 79Z"/>
+<path d="M11 85l4 22m3-21 2 10" stroke="#ffbd77"/>
+</g>
+<pattern id="shade" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M-1 7L7-1M6 8L8 6" stroke="#472719" stroke-width="1.5"/></pattern>
+<g id="store" stroke="#40241b" stroke-linecap="round" stroke-linejoin="round" stroke-width="4" fill="#fff1cc">
+<!-- Sidewalk and painted woodwork -->
+<path d="M26 404Q150 399 353 401T577 402M86 413L152 412M230 416H331M388 410L505 412M476 421l35 1M52 415h10" fill="none" stroke-width="3"/>
+<path d="M101 125L499 120L497 400L102 402Z" fill="#ffda95"/>
+<path d="M102 127H498V211L447 188L104 223Z" stroke="none" fill="#d99857"/>
+<path d="M102 360L499 356V399L101 401Z" fill="#c7673b"/>
+<path d="M102 380H497M135 361V380M107 381V399M165 381V399M220 380V400M269 360V380M313 381V400M370 359V381M443 381V398M471 360V379" stroke-width="2.5" fill="none"/>
+<!-- Door -->
+<path d="M127 401L129 191L254 190L251 401Z" fill="#ab5430"/>
+<path d="M140 399L140 201H243L242 398Z" fill="#f58748"/>
+<path d="M151 212H232L230 334L151 335Z" fill="#583124"/>
+<path d="M156 218H226V329H156Z" fill="#a8bda1" stroke="none"/>
+<path d="M156 262L195 218H212L156 283ZM176 329L226 270V286L190 329Z" fill="#f9e4b5" stroke="none"/>
+<path d="M153 350H230V386H153Z" fill="#d75a34"/>
+<path d="M159 379V356H222" stroke-width="3" stroke="#ffb569" fill="none"/>
+<path d="M223 295v30" stroke-width="7"/>
+<g transform="rotate(-8 188 271)">
+<path d="M161 262L188 234L211 262" fill="none" stroke-width="2.5"/>
+<rect x="158" y="258" width="59" height="28" rx="3" stroke-width="3"/>
+<text x="187" y="278" text-anchor="middle" fill="#40241b" stroke="none" font-family="Georgia,serif" font-weight="bold" font-size="17">OPEN</text></g>
+<!-- Window, light, cups, counter -->
+<path d="M275 192H475L474 332H274Z" fill="#b56a3e"/>
+<path d="M283 201L466 200V323H283Z" fill="#563125"/>
+<g stroke-width="3"><path d="M283 272H465V281H283Z" fill="#d49656"/>
+<path d="M301 201V232M364 201V220M433 201V232"/>
+<path d="M285 240Q300 210 319 239ZM337 233Q363 190 390 233ZM413 241Q433 207 454 241Z" fill="#f3904e"/>
+<path d="M293 241Q301 259 311 241M351 234Q364 257 377 234M423 242Q432 261 443 242" fill="#ffe69c"/>
+<path d="M288 258h20q0 15-9 14q-11 0-11-14m21 2q12-3 3 7h-4M321 258h18q-2 16-10 14q-8-1-8-14m18 2q10-2 3 7h-4" fill="#fff1ce"/>
+<path d="M393 247h19v24h-19zm27 9h13v15h-13zm21-2h17v17h-17z" fill="#d88351"/>
+<path d="M300 321v-27q-1-8 7-8h62v35Z" fill="#e6b575"/>
+<path d="M305 293H363M308 301h7m8 0h8m6 0h6M306 322v-13h56v12" fill="none"/>
+<path d="M390 320v-21h18v21m3 0v-21h18v21M385 297h26m-1 0h22"/>
+<path d="M450 320q-12-20-5-31t8 28q4-25 10-24t-9 26" fill="#87985b"/>
+</g>
+<path d="M269 321L481 320L483 333L268 336Z" fill="#eb9c59"/>
+<path d="M279 336V344H469V335" fill="url(#shade)" stroke="none"/>
+<path d="M112 231h12m-19 10h12m359-25h20m-14 11h11M259 279h10m-9 10h8m-152 20h10" stroke-width="3"/>
+<!-- Enamel sign -->
+<path d="M166 97L165 41Q165 32 175 32L425 29Q437 29 437 41L436 96Z" fill="#9e4529"/>
+<path d="M159 88L159 36Q159 25 170 25L419 22Q431 22 431 34L431 87Z"/>
+<text x="298" y="72" text-anchor="middle" font-size="44" letter-spacing="2" fill="#40241b" stroke-width="1.7" font-weight="900" font-family="Georgia,'Times New Roman',serif" transform="rotate(-.65 298 72)">COFFEE</text>
+<use href="#star" transform="translate(183 56) scale(.72)" color="#da4829"/><use href="#star" transform="translate(408 54) scale(.72)" color="#da4829"/>
+<!-- Scalloped awning -->
+<path d="M74 155L114 86L484 83L525 154L522 177Q505 218 480 184Q458 214 435 182Q416 215 390 183Q367 214 345 183Q321 214 300 183Q276 216 255 184Q230 215 210 185Q188 214 165 184Q139 218 120 185Q96 213 74 181Z" fill="#5e3627" stroke="none"/>
+<path d="M74 151L113 85Q310 85 486 82L525 149L525 166C524 195 484 197 480 166C476 195 439 196 435 166C433 195 393 196 390 167C386 197 348 196 345 168C342 196 303 197 300 168C297 196 257 196 255 169C251 197 213 196 210 169C207 196 169 196 165 169C162 199 123 196 120 169C116 197 76 197 74 170Z" fill="#fff1ce"/>
+<g fill="#e34c29" stroke-width="3">
+<path d="M74 151L113 85H151L120 151V169C116 197 76 197 74 170Z"/>
+<path d="M165 151L188 85H225L210 151V169C207 196 169 196 165 169Z"/>
+<path d="M255 151L263 85L300 84V168C297 196 257 196 255 169Z"/>
+<path d="M345 150L337 84H375L390 150V167C386 197 348 196 345 168Z"/>
+<path d="M435 150L412 83H449L480 150V166C476 195 439 196 435 166Z"/>
+</g>
+<path d="M75 152Q274 152 525 149" fill="none"/>
+<path d="M86 144l27-47m62 46 17-48m74 6-4 40m84-47 5 44m71-45 16 46" fill="none" stroke="#ff9464" stroke-width="3"/>
+<!-- On the pavement -->
+<use href="#pot" transform="translate(73 282) scale(1.07)"/>
+<use href="#cat" transform="translate(436 327) scale(.86)"/>
+<g transform="rotate(6 360 354)">
+<path d="M300 404l8-105h81l21 104h-11l-8-24h-63l-3 25Z" fill="#b46d38"/>
+<path d="M307 302h80l-5 108h-11v-14h-58l-1 14h-11Z" fill="#f4bd74"/>
+<path d="M316 311h62l-4 75h-62Z" fill="#46513c" stroke-width="3"/>
+<g transform="translate(325 322) scale(.92)" color="#fff2d6"><use href="#logo"/></g>
+<path d="M331 373h25" stroke="#fff2d6" stroke-width="2.5"/>
+</g>
+<path d="M36 281l-9-16m25 11-2-12m-28 32-13-8m514 97 10-12m-4 24 12-4" fill="none" stroke-width="3"/>
+<g color="#da4829"><use href="#star" x="53" y="209"/><use href="#star" x="538" y="307"/></g>
+<path d="M86 70L68 57m33-5-9-18m24 12-1-12" stroke-width="5"/>
+<g transform="translate(508 46) rotate(14) scale(1.9)"><use class="heart" href="#heart"/></g>
+<path d="M550 116q10-13 22-7q2-12 15-12M22 129q10-8 17-1q2-8 11-9" fill="none" stroke-width="3.4"/>
+</g>
+<!-- Ceramic mugs -->
+<g id="mug" stroke="#40241b" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+<path d="M87 11C148-15 145 68 88 60V47C127 48 124 9 90 26Z"/>
+<path d="M0 0Q-2 80 42 78H62Q100 76 99 0Z"/>
+<ellipse cx="49.5" cy="0" rx="49.5" ry="9" fill="#fff3db"/>
+<ellipse cx="50" cy="2" rx="40" ry="5" fill="#67371f" stroke-width="2"/>
+<path d="M12 18q1 20 10 31" stroke-width="4" fill="none" stroke="#fff5d9"/>
+</g>
+<g id="steam" class="steam" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><path d="M0 0C13-17-17-22 1-42"/><path d="M23-5C39-27 1-34 28-61"/><path d="M48 0C63-22 32-24 53-44"/></g>
+</defs></svg>
+<header>
+<button class="brand" aria-label="回到封面"><svg viewBox="0 0 46 46"><use href="#logo"/></svg>小店年度报告</button>
+<button class="round" id="sound" aria-label="播放音乐" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17V6l11-3v11M9 9l11-3"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="15" rx="3" ry="2.5"/><path class="slash" d="M3 3l18 18"/></svg></button>
+<button class="round" id="menu" aria-label="打开目录" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h11"/></svg></button>
+</header>
+<main>
+<section class="cover active" data-title="小店的这一年">
+<div class="wrap">
+<div class="words">
+<svg class="year" viewBox="-1 -6 442 166" aria-label="2026" role="img">
+<g fill="currentColor" transform="rotate(-4 220 78)">
+<path id="two" d="M52 57C38 35 62 10 92 10C131 10 141 44 119 68C109 80 92 88 75 98Q111 101 125 92L115 122Q73 117 33 122L37 106C57 84 100 58 99 36C99 15 75 17 73 39Q76 55 64 59Q57 62 52 57"/>
+<path fill-rule="evenodd" d="M182 10C240 8 230 122 168 123C109 126 120 10 182 10ZM184 21C164 17 145 111 166 112C188 115 204 23 184 21Z"/>
+<use href="#two" x="183"/>
+<path fill-rule="evenodd" d="M347 63C390 26 424 101 369 121C302 145 299 45 354 17C383 2 415 15 405 35C400 46 380 44 381 31C383 12 358 18 347 63ZM348 84C337 122 365 124 371 89C376 62 355 61 348 84Z"/>
+<path d="M91 140Q225 117 346 137Q354 140 347 142Q243 130 102 145Q84 147 91 140M184 148Q235 139 289 145Q300 148 287 149Q241 145 184 152Z"/>
+</g>
+<g color="#40241b"><g transform="translate(17 65) scale(1.25)"><use class="spark" href="#star"/></g><use href="#star" transform="translate(431 80) scale(.84)"/></g>
+<use href="#star" transform="translate(34 36) scale(.59)"/>
+</svg>
+<h1>小店的这一年</h1>
+<p class="dedication">写给每一个推门进来的你</p>
+</div>
+<svg class="art shop" role="img" aria-label="红白条纹雨棚下的街角咖啡店，门前坐着一只橘猫" viewBox="0 0 600 440"><use href="#store"/></svg>
+</div>
+</section>
+<section data-title="开门的日子" id="cups">
+<div class="wrap">
+<div class="words"><div class="kicker">全年出杯</div>
+<h2>开门的 348 天里，<br>我们递出了</h2>
+<p class="number">61,320<small>杯</small></p>
+<p class="copy">你最惦记哪一杯？<br>赶路时捧着的，还是坐着慢慢喝的？</p></div>
+<svg class="art" viewBox="0 0 480 350" aria-hidden="true">
+<ellipse cx="243" cy="303" rx="175" ry="14" fill="#eab471"/>
+<g transform="translate(158 214) scale(1.25)"><use href="#mug" fill="#ec6036"/><use href="#heart" transform="translate(50 39) scale(1.9)" style="filter:brightness(4)"/></g>
+<g transform="translate(275 121) rotate(5) scale(-1.2 1.2)"><use href="#mug" fill="#94a16c"/><path d="M9 37q38 12 82 0M15 50q37 12 72 0" stroke="#fff1c5" stroke-width="5" fill="none"/></g>
+<g transform="translate(174 50) rotate(-9) scale(1.1)"><use href="#mug" fill="#ffbb4d"/>
+<path d="M37 29v5m27-5v5M39 45q10 14 22 0" fill="none" stroke="#40241b" stroke-width="5" stroke-linecap="round"/></g>
+<use href="#star" transform="translate(95 79) scale(1.8)"/><use href="#star" transform="translate(375 201) scale(1.4)"/>
+<use href="#heart" transform="translate(346 115) rotate(15) scale(2.1)"/>
+<path d="M119 274l-19-22m29 7-5-17m-19 52-21-2m245-130 18-8m-15 22 24-1" fill="none" stroke="#40241b" stroke-width="5" stroke-linecap="round"/>
+</svg></div>
+</section>
+<section data-title="上午的咖啡香" id="time">
+<div class="wrap">
+<div class="words"><div class="kicker">一天里的小店</div>
+<h2>上午 9 点到 12 点，<br>卖出的杯数最多。</h2>
+<p class="number">16,800<small>杯</small></p>
+<p class="copy">早上好呀，今天还是老样子吗？</p></div>
+<figure class="graph"><figcaption><svg viewBox="0 0 48 48" aria-hidden="true" stroke="#40241b" stroke-width="2.6" stroke-linecap="round"><circle cx="24" cy="24" r="14" fill="#ffb742"/><path d="M24 1v4m0 38v4M1 24h4m38 0h4M8 8l3 3m26 26 3 3M8 40l3-3m26-26 3-3M18 20v2m12-2v2m-11 5q5 7 10 0" fill="none"/></svg>全年各时段出杯量 · 杯</figcaption><div class="bars" id="hours"></div></figure>
+</div></section>
+<section data-title="那杯老样子" id="latte">
+<div class="wrap"><div class="words"><div class="kicker">小店饮品单</div>
+<h2>常喝的那杯，<br>也是拿铁吗？</h2>
+<p class="number">15,400<small>杯</small></p>
+<p class="copy">这五款里，拿铁卖得最多。<br>9 月到 11 月，秋季限定的桂花拿铁<br>也卖出了 <b>7,200 杯</b>。</p></div>
+<figure class="graph"><figcaption><svg viewBox="0 0 48 48" aria-hidden="true" stroke="#40241b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 12C16-5 0 9 13 19C-6 21 2 41 17 33C13 50 35 50 31 33C47 40 54 20 35 19C48 7 29-5 24 12Z" fill="#fff4dc"/><circle cx="24" cy="23" r="7" fill="#ffb742"/></svg>五款饮品的全年销量 · 杯</figcaption><div class="bars" id="drinks"></div></figure>
+</div></section>
+<section data-title="雨天的热可可" id="rain">
+<div class="wrap"><div class="words"><div class="kicker">下雨天</div>
+<h2>热可可的雨天销量，<br>是晴天的</h2>
+<p class="number">2.3<small>倍</small></p>
+<p class="copy">伞靠门边就好。<br>来，先拿杯子暖暖手。</p></div>
+<svg class="art" aria-hidden="true" viewBox="0 0 480 350">
+<g stroke="#658d9d" fill="none" stroke-width="6" stroke-linecap="round" class="drops">
+<path d="M90 35l-14 30m329 2-12 27M134 136l-13 28M339 22l-13 30M62 207l-10 23"/>
+<path d="M174 35l-9 20m-95 52-12 28m238-59-10 24m146 71-9 19m-63-88-8 17m-244 81-10 22"/>
+</g>
+<ellipse cx="241" cy="300" rx="177" ry="24" fill="#91adb0"/>
+<ellipse cx="221" cy="287" rx="148" ry="22" fill="#fff3d3" stroke="#40241b" stroke-width="6"/>
+<use href="#steam" transform="translate(178 107) scale(1.28)"/>
+<use href="#mug" fill="#d94f30" transform="translate(122 145) scale(1.93)"/>
+<path d="M221 248C149 203 214 180 222 211C245 175 286 212 221 248" fill="#fff4da"/>
+<use href="#star" transform="translate(359 141) scale(1.25)"/>
+</svg></div></section>
+<section data-title="最忙的一天" id="busy">
+<div class="wrap"><div class="words"><div class="kicker">最忙的一天</div>
+<h2>11 月 8 日，<br>一天卖出了</h2>
+<p class="number">412<small>杯</small></p>
+<p class="copy">要是那天让你久等了，<br>在这里补上一句，谢谢你等我。</p></div>
+<svg class="art" aria-hidden="true" viewBox="0 0 480 350" stroke="#40241b" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+<g transform="rotate(-7 232 176)">
+<rect x="104" y="47" width="254" height="270" rx="16" fill="#a15b37"/>
+<rect x="104" y="36" width="254" height="266" rx="16" fill="#ffedc3"/>
+<rect x="104" y="27" width="254" height="264" rx="16" fill="#fffae7"/>
+<path d="M104 109V44Q104 27 120 27H340Q358 27 358 44V109Z" fill="#dd502d"/>
+<path d="M151 16V55m160-39v39" stroke-width="17"/><path d="M151 16V53m160-37v37" stroke="#fff4dc" stroke-width="7"/>
+<text x="231" y="86" font-size="48" stroke="none" font-family="Georgia,serif" font-weight="bold" text-anchor="middle" fill="#fff4dc">NOV</text>
+<text x="229" y="256" font-size="164" stroke="none" font-family="Georgia,serif" font-weight="bold" text-anchor="middle" fill="#40241b">8</text>
+<path d="M255 132C177 111 113 218 177 259S353 213 294 146Q266 118 215 138" stroke="#da4829" fill="none"/>
+</g>
+<g transform="translate(329 230) rotate(9) scale(.95)"><use href="#mug" fill="#ffb544"/><use href="#heart" transform="translate(50 40) scale(1.8)"/></g>
+<path d="M61 164l-27-14m27 32-33 3m40 19-16 12M391 65l20-26m-9 43 28-12m-24 30 18 2"/>
+<use href="#star" transform="translate(60 267) scale(1.35)"/><use href="#star" transform="translate(378 167) scale(1.15)"/>
+</svg></div></section>
+<section data-title="最晚的一盏灯" id="night">
+<div class="wrap"><div class="words"><div class="kicker">最晚打烊</div>
+<h2>7 月 19 日，<br>小店的灯亮到凌晨</h2>
+<p class="number">0:40</p>
+<p class="copy">世界杯决赛夜。<br>那晚你支持的球队，赢了吗？</p></div>
+<svg class="art" aria-hidden="true" viewBox="0 0 600 480">
+<circle cx="306" cy="266" r="206" fill="#394c63"/>
+<path d="M167 22C62 5 78 161 182 114Q106 95 167 22" fill="#ffce6f"/>
+<g color="#ffda8a"><use href="#star" x="245" y="68"/><use href="#star" x="396" y="27"/><use href="#star" x="483" y="122"/><use href="#star" x="545" y="267"/><use href="#star" x="50" y="216"/></g>
+<path d="M78 444Q271 403 523 439Q315 465 78 444" fill="#ffcd77"/>
+<use href="#store" transform="translate(63 119) scale(.79)"/>
+</svg></div></section>
+<section data-title="十二个月的账本" id="books">
+<div class="wrap"><div class="words"><div class="kicker">全年营业额</div>
+<h2>一杯一杯，<br>攒出了这一年。</h2>
+<p class="number">756,200<small>元</small></p>
+<p class="copy">2 月春节，歇了 7 天。<br>9 月，桂花拿铁上新。<br>到了 11 月，营业额创下全年最高。</p></div>
+<figure class="graph"><figcaption><svg viewBox="0 0 48 48" aria-hidden="true" stroke="#40241b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(-10 24 24)"><rect x="7" y="5" width="34" height="39" rx="4" fill="#f38851"/><path d="M14 5v38M5 14h5m-5 9h5m-5 9h5"/><path d="M20 13h15v10H20Z" fill="#fff4dc"/></g></svg>每月营业额 · 元</figcaption>
+<div class="readout" aria-live="polite"><b id="amount"></b><span id="note"></span></div>
+<div class="months"></div><div class="hint">点一点柱子，看看那个月</div></figure>
+</div></section>
+<section data-title="熟悉的面孔" id="regular">
+<div class="wrap"><div class="words"><div class="kicker">来得最勤的客人</div>
+<h2>张阿姨，<br>今年您来了</h2>
+<p class="number">301<small>天</small></p>
+<p class="copy">小店有 <b>2,140 位</b>会员，<br>其中 <b>860 位</b>是今年的新朋友。<br>最喜欢听你们说，明天见。</p></div>
+<svg class="art" aria-hidden="true" viewBox="0 0 480 350">
+<g transform="rotate(-8 236 175)" stroke="#40241b" stroke-width="5" stroke-linejoin="round">
+<rect x="58" y="65" width="351" height="217" rx="16" fill="#d18b4d"/>
+<rect x="58" y="55" width="351" height="217" rx="16" fill="#fff4dc"/>
+<path d="M58 119V70Q58 55 74 55H391Q409 55 409 72V119Z" fill="#d84929"/>
+<text x="87" y="99" font-family="Georgia,serif" font-weight="bold" font-size="34" letter-spacing="3" fill="#fff7db" stroke="none">COFFEE CLUB</text>
+<g fill="none" stroke-width="2" stroke-dasharray="4 4">
+<circle cx="114" cy="163" r="26"/><circle cx="191" cy="163" r="26"/><circle cx="268" cy="163" r="26"/><circle cx="345" cy="163" r="26"/>
+<circle cx="114" cy="226" r="26"/><circle cx="191" cy="226" r="26"/><circle cx="268" cy="226" r="26"/><circle cx="345" cy="226" r="26"/>
+</g>
+<g color="#a55028">
+<use href="#logo" transform="translate(95 146) scale(.83)"/><use href="#logo" transform="translate(172 145) scale(.83)"/><use href="#logo" transform="translate(249 144) scale(.83)"/><use href="#logo" transform="translate(326 145) scale(.83)"/>
+<use href="#logo" transform="translate(95 208) scale(.83)"/><use href="#logo" transform="translate(172 208) scale(.83)"/>
+</g>
+<use href="#heart" transform="translate(268 226) scale(1.8)"/></g>
+<use href="#cat" transform="translate(321 194) scale(1.46)"/>
+<use href="#star" transform="translate(59 35) scale(1.3)"/><use href="#star" x="440" y="157"/>
+</svg></div></section>
+<section data-title="明年见" id="end">
+<div class="wrap"><div class="words"><div class="kicker">写在年末</div>
+<h2>谢谢你，<br>把这里喝成了<br>老地方。</h2>
+<p class="copy">明年路过，记得进来坐坐。<br>喝什么，坐下再想。</p>
+<button id="again"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8.5 8.5 0 1 1 1 7M4 4v6h6"/></svg>再看一遍</button></div>
+<svg class="art" viewBox="0 0 480 350" aria-hidden="true">
+<ellipse cx="240" cy="301" rx="217" ry="18" fill="#d6a364"/>
+<use href="#cat" transform="translate(228 69) scale(2.65)"/>
+<use href="#steam" transform="translate(121 151) scale(1.3)"/>
+<use href="#mug" transform="translate(225 186) scale(-1.58 1.58)" fill="#fff3cc"/>
+<use href="#heart" transform="translate(146 247) scale(2.9)"/>
+<g transform="translate(293 28) scale(2.2)"><use href="#heart" class="heart"/></g>
+<use href="#star" transform="translate(77 112) scale(1.34)"/><use href="#star" x="406" y="51"/>
+</svg></div></section>
+</main>
+<footer>
+<button id="next"><span class="desktop">向下翻阅</span><span class="mobile">上滑翻阅</span><svg viewBox="0 0 18 24" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M9 2v19m-7-7 7 7 7-7"/></svg></button>
+<div id="count"><b>01</b><i class="track"></i><span>10</span></div>
+</footer>
+<dialog aria-labelledby="chapters"><div class="dialogtop" id="chapters">小店的这一年<button class="round" id="close" aria-label="关闭目录">×</button></div><nav aria-label="章节"></nav></dialog>
+<script>
+'use strict';
+// 数据来自《小店数据.csv》。全年营业额为十二个月之和，五款单品只作销量对比。
+const sales=[48200,39600,52800,56100,61500,58900,66300,64700,71200,78400,82600,75900];
+const hours=[['7–9 点',14200],['9–12 点',16800],['12–14 点',9800],['14–18 点',13900],['18–21 点',6620]];
+const drinks=[['拿铁',15400],['美式',11800],['桂花拿铁',7200],['手冲',3900],['热可可',3100]];
+const $=s=>document.querySelector(s), fmt=v=>v.toLocaleString('en-US'), pad=n=>String(n).padStart(2,'0');
+function bars(id,rows){
+ const max=Math.max(...rows.map(r=>r[1]));
+ $(id).innerHTML=rows.map(([label,v])=>`<div class="bar ${v===max?'hot':''}"><span>${label}</span><i style="--v:${v/max*100}%"></i><b>${fmt(v)}</b></div>`).join('');
+}
+bars('#drinks',drinks);bars('#hours',hours);
+const notes={2:'春节歇业 7 天',9:'桂花拿铁上新',11:'全年最高'};
+const months=sales.map((v,i)=>{
+ const el=document.createElement('button');
+ el.className='column';
+ el.style.setProperty('--v',100*v/Math.max(...sales)+'%');
+ el.style.setProperty('--delay',i*35+'ms');
+ el.setAttribute('aria-label',`${i+1} 月，${fmt(v)} 元`);
+ el.innerHTML='<i></i><span>'+(i+1)+'</span>';
+ el.onclick=()=>pick(i);
+ $('.months').append(el);return el;
+});
+function pick(i){
+ months.forEach((el,j)=>el.setAttribute('aria-pressed',String(j===i)));
+ $('#amount').textContent=`${i+1} 月 · ${fmt(sales[i])} 元`;
+ $('#note').textContent=notes[i+1]||'';
+}
+pick(sales.indexOf(Math.max(...sales)));
+const pages=Array.from(document.querySelectorAll('section')), dialog=$('dialog');
+const motion=matchMedia('(prefers-reduced-motion: reduce)');
+let current=0;
+function go(i){
+ if(dialog.open)dialog.close();
+ if(!pages[i])return;
+ pages[i].scrollIntoView({behavior:motion.matches||Math.abs(i-current)>1?'instant':'smooth',block:'start'});
+}
+const links=pages.map((page,i)=>{
+ const el=document.createElement('button');
+ el.innerHTML='<em>'+pad(i+1)+'</em>'+page.dataset.title;
+ el.onclick=()=>go(i);$('nav').append(el);return el;
+});
+if(!dialog.showModal){
+ dialog.style.cssText='position:fixed;inset:0;margin:auto;height:fit-content;overflow:auto;z-index:10;box-shadow:0 0 0 150vmax #321e16a8';
+ dialog.showModal=()=>{dialog.open=true;dialog.setAttribute('open','')};
+ dialog.close=()=>{dialog.open=false;dialog.removeAttribute('open')};
+}
+$('#menu').onclick=()=>dialog.showModal();
+$('#close').onclick=()=>dialog.close();
+dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
+$('#again').onclick=$('.brand').onclick=()=>go(0);
+$('#next').onclick=()=>go(current+1);
+$('#count span').textContent=pad(pages.length);
+function show(i){
+ pages[current].classList.remove('active');
+ current=i;
+ pages[i].classList.add('active');
+ document.body.classList.toggle('night',pages[i].id==='night');
+ $('#count b').textContent=pad(i+1);
+ $('.track').style.setProperty('--progress',(i+1)/pages.length);
+ $('#next').style.visibility=i===pages.length-1?'hidden':'visible';
+ links.forEach((link,j)=>link.setAttribute('aria-current',String(i===j)));
+}
+let queued=false;
+function locate(){
+ queued=false;
+ const i=pages.findIndex(page=>page.getBoundingClientRect().bottom>innerHeight/2);
+ if(i!==current && i>=0)show(i);
+}
+show(0);locate();
+window.addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(locate)}},{passive:true});
+window.addEventListener('resize',locate);
+window.addEventListener('keydown',e=>{
+ if(dialog.open||e.ctrlKey||e.metaKey||e.altKey)return;
+ const targets={ArrowDown:current+1,ArrowUp:current-1,PageDown:current+1,PageUp:current-1,Home:0,End:pages.length-1};
+ if(Object.prototype.hasOwnProperty.call(targets,e.key)){e.preventDefault();go(targets[e.key])}
+});
+// 本地合成的轻音乐，初始静音。
+const sound=$('#sound'), AudioEngine=window.AudioContext||window.webkitAudioContext;
+let ac,timer,beat=0,nextBeat=0,playing=false;
+const chords=[[48,55,59,64],[45,52,55,60],[41,48,52,57],[43,50,53,59]];
+const tune=[76,0,79,74,72,0,71,0,69,72,0,76,74,0,72,0,69,0,72,76,79,0,76,0,74,0,71,67,69,0,71,0];
+function tone(key,at,level,duration){
+ const osc=ac.createOscillator(),gain=ac.createGain();
+ osc.frequency.value=440*2**((key-69)/12);
+ gain.gain.setValueAtTime(0,at);
+ gain.gain.linearRampToValueAtTime(level,at+.03);
+ gain.gain.exponentialRampToValueAtTime(.0001,at+duration);
+ osc.connect(gain);gain.connect(ac.destination);osc.start(at);osc.stop(at+duration);
+}
+function schedule(){
+ if(!ac||ac.state!=='running')return;
+ nextBeat=Math.max(nextBeat,ac.currentTime+.02);
+ while(nextBeat<ac.currentTime+.3){
+  if(beat%8===0)chords[Math.floor(beat/8)].forEach((n,k)=>tone(n,nextBeat+.05*k,.045,3.3));
+  if(tune[beat])tone(tune[beat],nextBeat,.043,1.55);
+  beat=(beat+1)%32;nextBeat+=.415;
+ }
+}
+if(!AudioEngine)sound.style.display='none';
+sound.onclick=()=>{
+ if(!ac)ac=new AudioEngine();
+ playing=!playing;
+ sound.setAttribute('aria-pressed',String(playing));
+ sound.setAttribute('aria-label',playing?'暂停音乐':'播放音乐');
+ if(playing){ac.resume();timer=setInterval(schedule,120)}
+ else{clearInterval(timer);ac.suspend()}
+};
+document.addEventListener('visibilitychange',()=>{if(playing)document.hidden?ac.suspend():ac.resume()});
+</script>
+</body>
+</html>

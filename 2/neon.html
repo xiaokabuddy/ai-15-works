@@ -1,0 +1,2510 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Edge — 20s Animated Short</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: #14110f;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .stage {
+    position: relative;
+    width: min(100vw, calc(100vh * 16 / 9));
+    height: min(100vh, calc(100vw * 9 / 16));
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 240, 215, 0.06);
+    background: #1a1512;
+    overflow: hidden;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .progress-wrap {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3px;
+    background: rgba(255, 245, 230, 0.08);
+    opacity: 0;
+    transition: opacity 0.35s ease;
+    pointer-events: none;
+  }
+  .stage:hover .progress-wrap {
+    opacity: 1;
+  }
+  .progress-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, rgba(240, 178, 108, 0.65), rgba(255, 228, 176, 0.85));
+  }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <canvas id="film"></canvas>
+  <div class="progress-wrap"><div class="progress-bar" id="pbar"></div></div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const W = 1280;
+  const H = 720;
+  const DURATION = 20.0;
+  const TABLE_EDGE_X = 830;
+  const TABLE_Y = 456;
+  const FLOOR_Y = 668;
+  const T_TIP = 13.74;
+  const T_IMPACT = 14.34;
+
+  const canvas = document.getElementById('film');
+  const ctx = canvas.getContext('2d');
+  const pbar = document.getElementById('pbar');
+
+  // Optional debug query ?t=12.5 for static frame inspection; normal playback auto-loops.
+  const params = new URLSearchParams(window.location.search);
+  const fixedTimeParam = params.has('t') ? parseFloat(params.get('t')) : null;
+
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  // ---------- Math & Easing Helpers ----------
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smooth = (t) => t * t * (3 - 2 * t);
+  const smoother = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+  const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+  const easeInCubic = (t) => t * t * t;
+  const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  const easeOutBack = (t) => {
+    const c1 = 1.70158, c3 = c1 + 1;
+    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+  };
+  const easeOutQuad = (t) => 1 - (1 - t) * (1 - t);
+  const easeInQuad = (t) => t * t;
+  const linear = (t) => t;
+
+  function kf(t, keys) {
+    if (t <= keys[0][0]) return keys[0][1];
+    for (let i = 0; i < keys.length - 1; i++) {
+      const a = keys[i];
+      const b = keys[i + 1];
+      if (t <= b[0]) {
+        const span = b[0] - a[0];
+        if (span <= 0) return b[1];
+        const u = clamp((t - a[0]) / span, 0, 1);
+        const fn = b[2] || easeInOutCubic;
+        return lerp(a[1], b[1], fn(u));
+      }
+    }
+    return keys[keys.length - 1][1];
+  }
+
+  function pulse(t, t0, t1, peak = 1) {
+    if (t <= t0 || t >= t1) return 0;
+    const u = (t - t0) / (t1 - t0);
+    return Math.sin(u * Math.PI) * peak;
+  }
+
+  function dampedWave(t, t0, amp, freq, decay) {
+    if (t < t0) return 0;
+    const dt = t - t0;
+    return amp * Math.exp(-decay * dt) * Math.sin(dt * freq * Math.PI * 2);
+  }
+
+  // Deterministic PRNG for textures, motes, and shards
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function() {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let r = Math.imul(a ^ (a >>> 15), 1 | a);
+      r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+      return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // ---------- Pre-generated Offscreen Textures (Plaster Grain + Static Room Layer) ----------
+  const grainCanvas = document.createElement('canvas');
+  grainCanvas.width = 256;
+  grainCanvas.height = 256;
+  {
+    const gctx = grainCanvas.getContext('2d');
+    const img = gctx.createImageData(256, 256);
+    const rng = mulberry32(104729);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const v = rng() * 255;
+      img.data[i] = v;
+      img.data[i + 1] = v * 0.96;
+      img.data[i + 2] = v * 0.88;
+      img.data[i + 3] = 15;
+    }
+    gctx.putImageData(img, 0, 0);
+  }
+
+  // Dust motes
+  const motes = [];
+  {
+    const rng = mulberry32(7731);
+    for (let i = 0; i < 36; i++) {
+      motes.push({
+        x: rng() * 1050 + 40,
+        y: rng() * 580 + 40,
+        r: rng() * 2.4 + 0.9,
+        vx: rng() * 9 + 3,
+        vy: (rng() - 0.45) * 6,
+        phase: rng() * Math.PI * 2,
+        alpha: rng() * 0.55 + 0.25
+      });
+    }
+  }
+
+  // Pre-generate deterministic ceramic shards + handle for the mug shatter
+  const shards = [];
+  {
+    const rng = mulberry32(99123);
+    const baseShards = [
+      // Large curved teal pieces with occasional cream edge or daisy fragment
+      { vx: -95, vy: -260, vr: -7.5, s: 1.15, type: 'teal', rim: true, fy: 676 },
+      { vx: 135, vy: -310, vr: 9.2, s: 1.2, type: 'daisy', rim: false, fy: 672 },
+      { vx: 42, vy: -340, vr: 11.4, s: 0.95, type: 'teal', rim: true, fy: 662 },
+      { vx: -45, vy: -180, vr: -5.2, s: 1.1, type: 'base', rim: false, fy: 682 },
+      { vx: 210, vy: -245, vr: 13.0, s: 0.88, type: 'teal', rim: false, fy: 680 },
+      { vx: 170, vy: -190, vr: -8.8, s: 0.78, type: 'cream', rim: true, fy: 658 },
+      { vx: -130, vy: -165, vr: -10.5, s: 0.72, type: 'teal', rim: false, fy: 666 },
+      { vx: 88, vy: -210, vr: 6.5, s: 0.68, type: 'cream', rim: false, fy: 688 },
+      { vx: 265, vy: -175, vr: 15.2, s: 0.55, type: 'teal', rim: false, fy: 670 },
+      { vx: -15, vy: -280, vr: -12.0, s: 0.52, type: 'teal', rim: true, fy: 654 },
+      { vx: 112, vy: -135, vr: 8.1, s: 0.45, type: 'cream', rim: false, fy: 678 },
+      { vx: -72, vy: -120, vr: -6.4, s: 0.42, type: 'teal', rim: false, fy: 690 },
+      // The intact broken C-handle!
+      { vx: 185, vy: -285, vr: 8.4, s: 1.0, type: 'handle', rim: false, fy: 666 }
+    ];
+    for (const bs of baseShards) {
+      const pts = [];
+      const n = bs.type === 'base' ? 6 : 4 + Math.floor(rng() * 2);
+      for (let i = 0; i < n; i++) {
+        const ang = (i / n) * Math.PI * 2 + (rng() - 0.5) * 0.45;
+        const rad = (10 + rng() * 9) * bs.s;
+        pts.push([Math.cos(ang) * rad, Math.sin(ang) * rad]);
+      }
+      shards.push({
+        ...bs,
+        pts,
+        rot0: rng() * Math.PI * 2,
+        restitution: 0.28 + rng() * 0.18,
+        slideDecel: 260 + rng() * 140
+      });
+    }
+  }
+
+  // Tea/coffee splash droplets on impact
+  const splashDrops = [];
+  {
+    const rng = mulberry32(44201);
+    for (let i = 0; i < 24; i++) {
+      const angle = -Math.PI * (0.12 + rng() * 0.76);
+      const speed = 120 + rng() * 260;
+      splashDrops.push({
+        vx: Math.cos(angle) * speed + 45,
+        vy: Math.sin(angle) * speed,
+        r: 2.2 + rng() * 4.4,
+        fy: 654 + rng() * 38
+      });
+    }
+  }
+
+  // Analytical 2-bounce + slide physics for deterministic shard placement at any dt >= 0
+  function evalBounceBody(x0, y0, vx, vy, fy, g, e, slideDecel, dt) {
+    if (dt <= 0) return { x: x0, y: y0, landed: false, speed: Math.hypot(vx, vy) };
+    // Flight 1: y0 + vy*t + 0.5*g*t^2 = fy
+    const disc1 = vy * vy - 2 * g * (y0 - fy);
+    const t1 = (-vy + Math.sqrt(Math.max(0, disc1))) / g;
+    if (dt < t1) {
+      return {
+        x: x0 + vx * dt,
+        y: y0 + vy * dt + 0.5 * g * dt * dt,
+        landed: false,
+        rotFactor: dt
+      };
+    }
+    const x1 = x0 + vx * t1;
+    const vy1 = -(vy + g * t1) * e;
+    const vx1 = vx * 0.72;
+    const t2 = Math.max(0.001, -2 * vy1 / g);
+    const dt2 = dt - t1;
+    if (dt2 < t2 && Math.abs(vy1) > 35) {
+      return {
+        x: x1 + vx1 * dt2,
+        y: fy + vy1 * dt2 + 0.5 * g * dt2 * dt2,
+        landed: false,
+        rotFactor: t1 + dt2 * 0.65
+      };
+    }
+    const x2 = x1 + vx1 * (Math.abs(vy1) > 35 ? t2 : 0);
+    const dt3 = Math.max(0, dt - t1 - (Math.abs(vy1) > 35 ? t2 : 0));
+    const vx2 = vx1 * 0.62;
+    const stopTime = Math.abs(vx2) / slideDecel;
+    const ts = Math.min(dt3, stopTime);
+    const sign = Math.sign(vx2);
+    const x3 = x2 + vx2 * ts - 0.5 * sign * slideDecel * ts * ts;
+    return {
+      x: x3,
+      y: fy,
+      landed: true,
+      rotFactor: t1 + t2 * 0.65 + ts * 0.2
+    };
+  }
+
+  // ---------- Story & Animation State Evaluator ----------
+  function getSceneState(t) {
+    // Cat horizontal scooting across tabletop (natural reach for each push!)
+    const catX = kf(t, [
+      [0.0, 576],
+      [7.9, 576],
+      [8.65, 616, easeInOutCubic],
+      [10.15, 616],
+      [10.8, 650, easeInOutCubic],
+      [20.0, 650]
+    ]);
+    // Cute little body bounce when scooting forward
+    const scootBob =
+      -pulse(t, 7.9, 8.28, 7) - pulse(t, 8.28, 8.65, 5)
+      - pulse(t, 10.15, 10.48, 7) - pulse(t, 10.48, 10.8, 5);
+
+    // Body lean forward (0 = upright, 1 = leaning keenly toward mug, -0.18 = proud upright innocent)
+    const bodyLean = kf(t, [
+      [0.0, 0.0],
+      [1.5, 0.0],
+      [2.5, 0.28, easeInOutCubic],
+      [3.9, 0.34, easeInOutCubic],
+      [4.3, 0.12, easeOutCubic],
+      [5.1, 0.12],
+      [5.8, 0.42, easeInOutCubic],
+      [6.55, 0.58, easeOutCubic],
+      [7.15, 0.25, easeInOutCubic],
+      [8.8, 0.38, easeInOutCubic],
+      [9.55, 0.66, easeOutCubic],
+      [10.1, 0.32, easeInOutCubic],
+      [10.9, 0.46, easeInOutCubic],
+      [11.65, 0.72, easeOutCubic],
+      [12.5, 0.55, easeInOutCubic],
+      [13.35, 0.52, easeInOutCubic],
+      [13.72, 0.82, easeOutCubic],
+      [14.2, 0.74, easeInOutCubic],
+      [14.42, 0.48, easeOutCubic], // tiny flinch back on crash
+      [15.4, 0.38, easeInOutCubic],
+      [16.4, -0.12, easeInOutCubic], // sits up prim & innocent!
+      [20.0, -0.12]
+    ]);
+
+    // Head horizontal turn (-0.75 = looking away left toward window, 0 = front at viewer, +0.75 = looking right at mug)
+    const headLookX = kf(t, [
+      [0.0, 0.08],
+      [1.15, 0.12],
+      [1.85, 0.68, easeInOutCubic], // locks onto mug
+      [3.95, 0.70],
+      [4.28, -0.05, easeOutCubic],  // guilty check at viewer!
+      [4.95, -0.05],
+      [5.35, 0.72, easeInOutCubic], // back to mug
+      [12.45, 0.72],
+      [12.78, -0.02, easeOutCubic], // DEADPAN EYE CONTACT WITH VIEWER before final push!
+      [13.78, 0.05, easeInOutCubic], // keeps glancing at viewer WHILE delivering final push!!
+      [14.0, 0.75, easeOutCubic],   // quick glance down at falling mug
+      [15.35, 0.72],
+      [16.35, -0.68, easeInOutCubic], // nonchalantly turns away to sunlit window!
+      [18.2, -0.74, easeInOutCubic],
+      [20.0, -0.70]
+    ]);
+
+    // Head vertical pitch (-0.5 = looking up, 0 = level, +0.6 = looking down at mug/floor)
+    const headLookY = kf(t, [
+      [0.0, -0.05],
+      [1.2, -0.02],
+      [1.9, 0.22, easeInOutCubic],
+      [3.95, 0.25],
+      [4.28, -0.02, easeOutCubic],
+      [4.95, -0.02],
+      [5.35, 0.26, easeInOutCubic],
+      [9.7, 0.28],
+      [10.2, 0.44, easeInOutCubic], // peeks over edge
+      [10.7, 0.28, easeInOutCubic],
+      [12.45, 0.30],
+      [12.78, 0.0, easeOutCubic],   // eye contact with viewer
+      [13.76, 0.04],
+      [14.08, 0.54, easeOutCubic],  // tracks falling mug down!
+      [14.36, 0.62, easeOutCubic],  // stares at floor crash
+      [15.35, 0.56],
+      [16.35, -0.34, easeInOutCubic], // looks up serenely at sunbeam!
+      [18.1, -0.44, easeInOutCubic],
+      [20.0, -0.38]
+    ]);
+
+    // Cute head tilt (radians)
+    const headTilt = kf(t, [
+      [0.0, 0.02],
+      [1.8, -0.03],
+      [3.2, -0.07, easeInOutCubic],
+      [4.3, 0.04, easeOutCubic],
+      [5.3, -0.05, easeInOutCubic],
+      [6.7, -0.04],
+      [7.25, 0.22, easeOutBack],    // curious scientist head tilt after Nudge #1!
+      [8.05, 0.20],
+      [8.6, -0.06, easeInOutCubic],
+      [11.7, -0.10, easeInOutCubic],
+      [12.8, 0.03, easeOutCubic],   // deadpan level
+      [14.34, 0.08],
+      [15.4, 0.06],
+      [16.5, -0.12, easeInOutCubic], // relaxed airy tilt looking at window
+      [18.6, -0.08, easeInOutCubic],
+      [20.0, -0.08]
+    ]);
+
+    // Eye pupils (0.48 relaxed -> 0.88 big mischievous boba eyes!)
+    const pupilScale = kf(t, [
+      [0.0, 0.54],
+      [1.3, 0.54],
+      [2.1, 0.84, easeOutCubic], // dilated focus!
+      [4.2, 0.80],
+      [4.4, 0.66, easeOutCubic], // innocent glance
+      [5.2, 0.82, easeOutCubic],
+      [11.7, 0.88, easeOutCubic], // huge watching the teeter!
+      [12.75, 0.64, easeOutCubic], // cool deadpan stare at viewer
+      [13.9, 0.84, easeOutCubic], // watching fall
+      [14.34, 0.90, easeOutCubic], // crash pop!
+      [15.3, 0.72, easeInOutCubic],
+      [16.4, 0.50, easeInOutCubic], // calm innocent eyes
+      [20.0, 0.50]
+    ]);
+
+    // Upper eyelid droop (0 = wide open, 0.45 = cool deadpan/nonchalant)
+    const squintTop = kf(t, [
+      [0.0, 0.08],
+      [1.7, 0.05],
+      [2.4, 0.14, easeInOutCubic],
+      [4.25, 0.0],
+      [5.3, 0.12],
+      [11.5, 0.04],
+      [12.78, 0.34, easeOutCubic], // classic cat half-lidded "watch me do it" stare!
+      [13.85, 0.0],
+      [14.34, 0.0],
+      [15.7, 0.12],
+      [16.7, 0.42, easeInOutCubic], // peaceful blissful half-closed eyes!
+      [18.2, 0.36, easeInOutCubic],
+      [20.0, 0.38]
+    ]);
+
+    // Happy curved lower eyelid (0 = normal, 1 = angelic serene smile-eyes)
+    const squintBot = kf(t, [
+      [0.0, 0.08],
+      [1.3, 0.0],
+      [16.0, 0.0],
+      [16.8, 0.55, easeInOutCubic],
+      [18.0, 0.72, easeInOutCubic],
+      [20.0, 0.65]
+    ]);
+
+    // Natural blinks (plus quick startle blink on crash & slow blissful blink at 17.5s)
+    const blink = Math.max(
+      pulse(t, 0.72, 0.92, 1),
+      pulse(t, 4.55, 4.74, 1),
+      pulse(t, 7.65, 7.83, 1),
+      pulse(t, 13.02, 13.18, 0.9),
+      pulse(t, 14.34, 14.48, 0.85),
+      pulse(t, 17.45, 17.95, 1) // slow angelic blink!
+    );
+
+    // Ear angles (0 = perked upright, positive = flattened back / airplane ears)
+    const earFlat = kf(t, [
+      [0.0, 0.04],
+      [1.9, 0.18, easeInOutCubic],
+      [3.8, 0.25, easeInOutCubic],
+      [4.3, 0.0, easeOutCubic],
+      [5.4, 0.22, easeInOutCubic],
+      [7.2, 0.06, easeInOutCubic],
+      [9.0, 0.32, easeInOutCubic],
+      [11.5, 0.38, easeInOutCubic],
+      [12.8, 0.26, easeOutCubic],
+      [13.6, 0.42, easeOutCubic],
+      [14.34, -0.18, easeOutCubic], // startled perk on crash!
+      [14.65, 0.12, easeInOutCubic],
+      [16.3, -0.02, easeInOutCubic], // innocent tall ears!
+      [20.0, 0.0]
+    ]);
+    const earTwitchR = pulse(t, 1.15, 1.38, 0.35) + pulse(t, 5.2, 5.38, 0.25) + pulse(t, 14.34, 14.58, 0.32);
+    const earTwitchL = pulse(t, 16.9, 17.12, 0.22);
+
+    // Right "Action" Paw — World-relative offset from cat's right shoulder!
+    // We compute exact mug left-side contact so the paw kisses the mug with pixel precision.
+    const mugState = getMugState(t);
+
+    // Resting paw position relative to catX, TABLE_Y:
+    const pawRestX = catX + 44;
+    const pawRestY = TABLE_Y + 4;
+
+    // Target paw world coordinates across all acting beats!
+    // Let's craft hesitation, trembling hover, tap #1, pull back, tap #2, creeping tap #3,
+    // lingering pause ON the mug during viewer eye-contact, and the crisp final flick!
+    const pawMode = getPawPose(t, catX, pawRestX, pawRestY, mugState);
+
+    // Tail tension & puff
+    const tailTension = kf(t, [
+      [0.0, 0.15],
+      [1.8, 0.45, easeInOutCubic],
+      [3.8, 0.72, easeInOutCubic],
+      [4.3, 0.20, easeOutCubic],
+      [5.5, 0.65, easeInOutCubic],
+      [9.0, 0.80, easeInOutCubic],
+      [11.6, 0.95, easeInOutCubic],
+      [13.7, 1.0],
+      [14.34, 0.95],
+      [15.6, 0.35, easeInOutCubic],
+      [16.8, 0.12, easeInOutCubic],
+      [20.0, 0.12]
+    ]);
+    const tailPuff = pulse(t, 14.33, 14.85, 0.38);
+
+    // Subtle cinematic camera framing (zoom & pan + crash tremor)
+    const camZoom = kf(t, [
+      [0.0, 1.0],
+      [1.6, 1.0],
+      [3.6, 1.07, easeInOutCubic],
+      [8.2, 1.07],
+      [10.8, 1.13, easeInOutCubic],
+      [13.5, 1.14],
+      [14.25, 1.0, easeOutCubic], // pulls back cleanly to show the full drop & floor shatter!
+      [20.0, 1.0]
+    ]);
+    const camFocusX = kf(t, [
+      [0.0, 640],
+      [1.6, 640],
+      [3.6, 675, easeInOutCubic],
+      [10.8, 725, easeInOutCubic],
+      [13.5, 735],
+      [14.25, 655, easeOutCubic],
+      [16.8, 640, easeInOutCubic],
+      [20.0, 640]
+    ]);
+    const camFocusY = kf(t, [
+      [0.0, 360],
+      [1.6, 360],
+      [3.6, 385, easeInOutCubic],
+      [10.8, 405, easeInOutCubic],
+      [13.5, 410],
+      [14.25, 375, easeOutCubic],
+      [16.8, 360, easeInOutCubic],
+      [20.0, 360]
+    ]);
+
+    // Micro camera shake on ceramic crash
+    let shakeX = 0, shakeY = 0;
+    if (t >= T_IMPACT && t < T_IMPACT + 0.32) {
+      const dt = t - T_IMPACT;
+      const env = Math.exp(-13 * dt);
+      shakeX = Math.sin(dt * 95) * 6.5 * env;
+      shakeY = Math.cos(dt * 115) * 8.0 * env;
+    }
+
+    // Fade in / out for seamless cinema loop
+    const fadeAlpha =
+      t < 0.55 ? 1 - smooth(t / 0.55)
+      : t > 19.2 ? smooth((t - 19.2) / 0.8)
+      : 0;
+
+    return {
+      t, catX, scootBob, bodyLean,
+      headLookX, headLookY, headTilt,
+      pupilScale, squintTop, squintBot, blink,
+      earFlat, earTwitchL, earTwitchR,
+      paw: pawMode,
+      tailTension, tailPuff,
+      mug: mugState,
+      camZoom, camFocusX, camFocusY, shakeX, shakeY,
+      fadeAlpha
+    };
+  }
+
+  function getMugState(t) {
+    // Before tip: sits on table at TABLE_Y, pushed in 3 + 1 stages
+    if (t < T_TIP) {
+      const x = kf(t, [
+        [0.0, 718],
+        [6.12, 718],
+        [6.56, 748, easeOutCubic],   // Nudge #1 (+30px)
+        [9.24, 748],
+        [9.68, 788, easeOutCubic],   // Nudge #2 (+40px)
+        [11.08, 788],
+        [11.62, 823, easeInOutCubic], // Nudge #3 (+35px -> right on the cliff edge 830!)
+        [13.48, 823],
+        [13.74, 850, easeInQuad]     // Final decisive push past center of gravity!
+      ]);
+
+      // Wobbles & dramatic teeter at the edge!
+      let angle = 0;
+      // Small wobble after Nudge #1
+      angle += dampedWave(t, 6.25, 0.065, 3.6, 5.5);
+      // Bigger rock after Nudge #2
+      angle += dampedWave(t, 9.35, 0.095, 3.4, 4.8);
+      // DRAMATIC TEETER on the brink after Nudge #3! (11.55 -> 12.6)
+      if (t >= 11.45 && t < 13.48) {
+        angle += kf(t, [
+          [11.45, 0.0],
+          [11.72, 0.25, easeOutCubic],   // leans dangerously over the edge!!
+          [11.98, -0.05, easeInOutCubic], // pulls back...
+          [12.20, 0.16, easeInOutCubic], // leans forward again...
+          [12.42, -0.02, easeInOutCubic],
+          [12.58, 0.05, easeInOutCubic],
+          [12.75, 0.015, easeOutCubic],  // barely balanced!
+          [13.48, 0.015]
+        ]);
+      }
+      // Tipping tilt during the final boop (13.48 -> 13.74)
+      if (t >= 13.48) {
+        const u = clamp((t - 13.48) / (T_TIP - 13.48), 0, 1);
+        angle = lerp(0.015, 0.56, easeInQuad(u));
+      }
+
+      // Subtle vertical lift on right pivot when tilting heavily over the edge
+      const pivotLift = Math.abs(angle) > 0.04 ? Math.sin(Math.max(0, angle)) * 10 : 0;
+
+      // Scrape dust burst timings
+      const scrape1 = pulse(t, 6.14, 6.62, 1);
+      const scrape2 = pulse(t, 9.25, 9.74, 1);
+      const scrape3 = pulse(t, 11.10, 11.66, 0.9);
+
+      return {
+        phase: 'table',
+        x,
+        y: TABLE_Y - pivotLift * 0.15,
+        angle,
+        steamAlpha: clamp(1 - (t - 12.0) * 0.25, 0.35, 1),
+        scrape: Math.max(scrape1, scrape2, scrape3),
+        scrapeX: x - 24
+      };
+    }
+
+    // Falling through mid-air (13.74 -> 14.34)
+    if (t < T_IMPACT) {
+      const dt = t - T_TIP;
+      const vx = 142;
+      const vy0 = 18;
+      const g = 1130;
+      const x = 850 + vx * dt;
+      const y = TABLE_Y + vy0 * dt + 0.5 * g * dt * dt;
+      const angle = 0.56 + dt * 4.55;
+      return {
+        phase: 'fall',
+        x,
+        y,
+        angle,
+        dt,
+        steamAlpha: 0
+      };
+    }
+
+    // Shattered on the hardwood floor (t >= 14.34)
+    const dt = t - T_IMPACT;
+    const impactX = 850 + 142 * (T_IMPACT - T_TIP); // ~935
+    return {
+      phase: 'shattered',
+      x: impactX,
+      y: FLOOR_Y,
+      angle: 0,
+      dt,
+      steamAlpha: 0
+    };
+  }
+
+  function getPawPose(t, catX, restX, restY, mug) {
+    // Contact x on left wall of mug (mug radius = 26)
+    const mugLeft = (mug.phase === 'table' ? mug.x : 856) - 27;
+    const mugMidY = TABLE_Y - 30;
+
+    // Hesitation micro-tremble when hovering near mug at 3.2 - 4.0s
+    const tremble = pulse(t, 3.1, 4.0, 1);
+    const trembleX = tremble * Math.sin(t * 36) * 2.4;
+    const trembleY = tremble * Math.cos(t * 29) * 1.8;
+
+    // Define smooth waypoint keyframes for paw world (x, y) & wrist curl & beans visibility
+    const x = kf(t, [
+      [0.0, restX],
+      [2.65, restX],
+      // Beat 2: slow hesitant reach toward mug... stops 10px short!
+      [3.35, 678, easeInOutCubic],
+      [3.92, 682, easeInOutCubic],
+      // Guilty check: pulls paw partway back!
+      [4.32, restX + 16, easeOutCubic],
+      [5.15, restX + 14],
+      // Beat 3: Tentative Nudge #1
+      [5.75, 684, easeInOutCubic],
+      [6.12, 691, easeInOutCubic], // touches mug!
+      [6.56, 721, easeOutCubic],   // pushes mug 30px!
+      [6.85, 718],
+      [7.35, restX + 4, easeInOutCubic], // retracts to inspect curiously
+      // Beat 4: Testing Nudge #2 (cat has scooted forward!)
+      [8.65, restX + 4],
+      [9.05, 715, easeInOutCubic],
+      [9.24, 721, easeInOutCubic], // touches mug at 748-27=721
+      [9.68, 761, easeOutCubic],   // pushes mug to 788!
+      [10.2, restX + 18, easeInOutCubic],
+      // Beat 5: Creeping Nudge #3 -> cliffhanger!
+      [10.85, 752, easeInOutCubic],
+      [11.08, 761, easeInOutCubic], // touches mug
+      [11.62, 796, easeInOutCubic], // pushes mug to 823!
+      // Pulls back slightly as mug teeters, then places paw calmly BACK on the mug during eye contact!
+      [12.05, 782, easeOutCubic],
+      [12.70, 795, easeInOutCubic], // rests gently against the mug while staring at viewer...
+      [13.42, 795],
+      // Beat 6: THE FINAL DECISIVE BOOP!
+      [13.75, 834, easeOutCubic],   // crisp follow-through past edge!
+      [14.25, 824, easeInOutCubic], // holds slightly in midair watching it drop
+      [15.45, 816, easeInOutCubic],
+      // Beat 7: Calmly tucks paw back neatly!
+      [16.35, restX, easeInOutCubic],
+      [20.0, restX]
+    ]) + trembleX;
+
+    const y = kf(t, [
+      [0.0, restY],
+      [2.65, restY],
+      // Hesitant hover
+      [3.35, mugMidY - 2, easeInOutCubic],
+      [3.92, mugMidY + 1, easeInOutCubic],
+      // Guilty pull back (hovers low / taps table)
+      [4.32, restY - 4, easeOutCubic],
+      [5.15, restY - 2],
+      // Nudge #1
+      [5.75, mugMidY - 8, easeInOutCubic],
+      [6.12, mugMidY + 2, easeInOutCubic],
+      [6.56, mugMidY + 2, easeOutCubic],
+      [7.35, restY, easeInOutCubic],
+      // Nudge #2
+      [8.65, restY],
+      [9.05, mugMidY - 10, easeInOutCubic],
+      [9.24, mugMidY + 2, easeInOutCubic],
+      [9.68, mugMidY + 2, easeOutCubic],
+      [10.2, restY - 12, easeInOutCubic],
+      // Nudge #3
+      [10.85, mugMidY - 4, easeInOutCubic],
+      [11.08, mugMidY + 2, easeInOutCubic],
+      [11.62, mugMidY + 1, easeInOutCubic],
+      [12.05, mugMidY - 8, easeOutCubic],
+      [12.70, mugMidY + 2, easeInOutCubic],
+      [13.42, mugMidY + 2],
+      // Final boop!
+      [13.75, mugMidY - 4, easeOutCubic],
+      [14.34, mugMidY - 12, easeOutCubic], // tiny startle lift on crash
+      [15.45, mugMidY + 4, easeInOutCubic],
+      // Neat innocent tuck
+      [16.35, restY, easeInOutCubic],
+      [20.0, restY]
+    ]) + trembleY;
+
+    const lifted = clamp((restY - y) / 24, 0, 1);
+    return { x, y, lifted, restX, restY };
+  }
+
+  // ---------- Background & Environment Drawing ----------
+  function drawRoom(t) {
+    // 1. Warm sunlit plaster wall gradient
+    const wallGrad = ctx.createLinearGradient(0, 0, W, H * 0.85);
+    wallGrad.addColorStop(0, '#f7ebd8');
+    wallGrad.addColorStop(0.45, '#ecdbc3');
+    wallGrad.addColorStop(1, '#d7bfa3');
+    ctx.fillStyle = wallGrad;
+    ctx.fillRect(0, 0, W, 628);
+
+    // Subtle sunlit window projection patch on the back wall
+    ctx.save();
+    const patchGrad = ctx.createLinearGradient(220, 60, 880, 560);
+    patchGrad.addColorStop(0, 'rgba(255, 248, 224, 0.42)');
+    patchGrad.addColorStop(0.6, 'rgba(255, 240, 200, 0.16)');
+    patchGrad.addColorStop(1, 'rgba(255, 235, 190, 0)');
+    ctx.fillStyle = patchGrad;
+    ctx.beginPath();
+    ctx.moveTo(230, 55);
+    ctx.lineTo(790, 260);
+    ctx.lineTo(660, 628);
+    ctx.lineTo(140, 480);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // 2. Framed botanical print on back wall (soft muted depth)
+    drawWallArt(355, 102, 128, 162);
+
+    // 3. Window on the left (x = 0..224, y = 26..420)
+    drawWindow(t);
+
+    // 4. Floating oak shelf & trailing pothos plant on upper-right wall
+    drawShelfAndPlant(t);
+
+    // 5. Baseboard & Warm Hardwood Floor
+    drawFloor(t);
+
+    // 6. Sunlit Mid-Century Walnut Table + cozy left-side props
+    drawTable(t);
+  }
+
+  function drawWallArt(x, y, w, h) {
+    ctx.save();
+    // Soft wall shadow
+    ctx.fillStyle = 'rgba(92, 65, 44, 0.13)';
+    roundRect(ctx, x + 6, y + 8, w, h, 4);
+    ctx.fill();
+
+    // Oak frame
+    ctx.fillStyle = '#a87d56';
+    roundRect(ctx, x, y, w, h, 4);
+    ctx.fill();
+    ctx.strokeStyle = '#7c593c';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Cream mat
+    ctx.fillStyle = '#f8f2e6';
+    ctx.fillRect(x + 10, y + 10, w - 20, h - 20);
+
+    // Inner soft sage background
+    ctx.fillStyle = '#e5eadc';
+    ctx.fillRect(x + 22, y + 22, w - 44, h - 44);
+
+    // Minimalist botanical sprig
+    ctx.strokeStyle = '#738c6e';
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.52, y + h - 30);
+    ctx.quadraticCurveTo(x + w * 0.44, y + h * 0.55, x + w * 0.54, y + 38);
+    ctx.stroke();
+
+    const leaves = [
+      [0.49, 0.70, -0.75, 15, 7],
+      [0.50, 0.62, 0.65, 16, 7],
+      [0.48, 0.51, -0.68, 17, 7.5],
+      [0.51, 0.43, 0.72, 15, 7],
+      [0.52, 0.34, -0.45, 12, 6]
+    ];
+    ctx.fillStyle = '#8aa383';
+    for (const [lx, ly, rot, rx, ry] of leaves) {
+      ctx.save();
+      ctx.translate(x + w * lx, y + h * ly);
+      ctx.rotate(rot);
+      ctx.beginPath();
+      ctx.ellipse(rx * 0.65, 0, rx * 0.65, ry * 0.55, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function drawWindow(t) {
+    ctx.save();
+    const wx = -10, wy = 24, ww = 236, wh = 396;
+
+    // Clip outside scenery inside window glass
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(wx + 14, wy + 14, ww - 28, wh - 28);
+    ctx.clip();
+
+    // Warm golden-hour afternoon sky
+    const sky = ctx.createLinearGradient(0, wy, 0, wy + wh);
+    sky.addColorStop(0, '#96c5dc');
+    sky.addColorStop(0.55, '#d9e6dc');
+    sky.addColorStop(1, '#fde8be');
+    ctx.fillStyle = sky;
+    ctx.fillRect(wx, wy, ww, wh);
+
+    // Soft drifting cloud
+    const cx = ((t * 5.5) % 280) - 40;
+    ctx.fillStyle = 'rgba(255, 252, 242, 0.85)';
+    drawCloud(cx, 118, 1.0);
+    drawCloud(((t * 3.5 + 150) % 280) - 40, 175, 0.72);
+
+    // Distant warm rooftop & soft garden foliage swaying in breeze
+    const breeze = Math.sin(t * 1.15) * 4;
+    ctx.fillStyle = '#b4c6a8';
+    ctx.beginPath();
+    ctx.arc(45 + breeze * 0.5, 360, 95, 0, Math.PI * 2);
+    ctx.arc(155 + breeze * 0.7, 375, 82, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#8da77e';
+    ctx.beginPath();
+    ctx.arc(20 + breeze, 395, 78, 0, Math.PI * 2);
+    ctx.arc(118 + breeze * 0.8, 410, 74, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Subtle tiny distant bird gliding past around t=16.5-19.5 (gives cat something to "innocently" watch!)
+    const birdU = (t - 15.2) / 5.2;
+    if (birdU > 0 && birdU < 1) {
+      const bx = lerp(220, 10, birdU);
+      const by = 135 - Math.sin(birdU * Math.PI) * 28;
+      const flap = Math.sin(t * 11) * 4;
+      ctx.strokeStyle = 'rgba(92, 108, 112, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(bx - 9, by + flap);
+      ctx.quadraticCurveTo(bx - 4, by - 4, bx, by);
+      ctx.quadraticCurveTo(bx + 4, by - 4, bx + 9, by + flap);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+
+    // Wooden window mullions & frame
+    ctx.strokeStyle = '#c49d73';
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.moveTo(110, wy + 12);
+    ctx.lineTo(110, wy + wh - 12);
+    ctx.moveTo(wx + 12, wy + 206);
+    ctx.lineTo(wx + ww - 12, wy + 206);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#b48a5f';
+    ctx.lineWidth = 16;
+    ctx.strokeRect(wx + 6, wy + 6, ww - 12, wh - 12);
+
+    // Window sill
+    ctx.fillStyle = '#d4af84';
+    ctx.fillRect(wx, wy + wh - 4, ww + 18, 18);
+    ctx.fillStyle = '#a37b52';
+    ctx.fillRect(wx, wy + wh + 14, ww + 18, 6);
+
+    // Sheer cream linen curtain swaying softly on left edge of window
+    const sway = Math.sin(t * 0.95) * 8 + Math.sin(t * 1.9) * 3;
+    ctx.fillStyle = 'rgba(255, 249, 238, 0.72)';
+    ctx.beginPath();
+    ctx.moveTo(0, 18);
+    ctx.lineTo(74, 18);
+    ctx.bezierCurveTo(64 + sway * 0.5, 160, 48 + sway, 300, 62 + sway * 1.15, 428);
+    ctx.lineTo(0, 428);
+    ctx.closePath();
+    ctx.fill();
+
+    // Subtle curtain fold shadow
+    ctx.strokeStyle = 'rgba(205, 184, 158, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(32, 22);
+    ctx.bezierCurveTo(26 + sway * 0.35, 165, 18 + sway * 0.65, 295, 28 + sway * 0.8, 425);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawCloud(x, y, s) {
+    ctx.beginPath();
+    ctx.arc(x, y, 22 * s, 0, Math.PI * 2);
+    ctx.arc(x + 20 * s, y - 8 * s, 26 * s, 0, Math.PI * 2);
+    ctx.arc(x + 44 * s, y - 2 * s, 20 * s, 0, Math.PI * 2);
+    ctx.arc(x + 22 * s, y + 6 * s, 20 * s, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawShelfAndPlant(t) {
+    ctx.save();
+    const sx = 950, sy = 198, sw = 250, sh = 14;
+
+    // Shelf shadow
+    ctx.fillStyle = 'rgba(92, 65, 44, 0.14)';
+    ctx.fillRect(sx + 6, sy + sh, sw - 4, 10);
+
+    // Brackets
+    ctx.fillStyle = '#73533a';
+    ctx.fillRect(sx + 28, sy + sh, 10, 26);
+    ctx.fillRect(sx + sw - 38, sy + sh, 10, 26);
+
+    // Oak shelf plank
+    ctx.fillStyle = '#b98d62';
+    roundRect(ctx, sx, sy, sw, sh, 3);
+    ctx.fill();
+    ctx.fillStyle = '#cfA77d';
+    ctx.fillRect(sx + 2, sy, sw - 4, 4);
+
+    // Small stacked pastel books on right of shelf
+    ctx.fillStyle = '#c97b63';
+    roundRect(ctx, sx + 130, sy - 16, 86, 16, 2);
+    ctx.fill();
+    ctx.fillStyle = '#e7d7bf';
+    ctx.fillRect(sx + 136, sy - 12, 74, 8);
+    ctx.fillStyle = '#6f8f99';
+    roundRect(ctx, sx + 142, sy - 30, 72, 14, 2);
+    ctx.fill();
+
+    // Terracotta pot
+    const px = sx + 68, py = sy;
+    ctx.fillStyle = '#c97652';
+    ctx.beginPath();
+    ctx.moveTo(px - 26, py - 48);
+    ctx.lineTo(px + 26, py - 48);
+    ctx.lineTo(px + 20, py);
+    ctx.lineTo(px - 20, py);
+    ctx.closePath();
+    ctx.fill();
+    // Pot rim
+    ctx.fillStyle = '#d98863';
+    roundRect(ctx, px - 30, py - 56, 60, 11, 3);
+    ctx.fill();
+    ctx.strokeStyle = '#7c4832';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    // Trailing pothos vines swaying gently
+    const sw1 = Math.sin(t * 0.85) * 5;
+    const sw2 = Math.sin(t * 0.85 + 1.2) * 6;
+    const drawVine = (x0, y0, pts, color) => {
+      ctx.strokeStyle = '#5a7852';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      for (let i = 0; i < pts.length; i++) {
+        ctx.lineTo(pts[i][0], pts[i][1]);
+      }
+      ctx.stroke();
+      ctx.fillStyle = color;
+      for (let i = 0; i < pts.length; i++) {
+        const [lx, ly, rot, size] = pts[i];
+        ctx.save();
+        ctx.translate(lx, ly);
+        ctx.rotate(rot);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, size, size * 0.62, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    };
+
+    // Bushy crown leaves
+    const crownLeaves = [
+      [-16, -64, -0.6, 13], [0, -70, -0.1, 14], [18, -62, 0.5, 13],
+      [-26, -54, -1.0, 12], [26, -54, 0.9, 12], [-6, -58, -0.3, 12], [10, -56, 0.3, 11]
+    ];
+    ctx.fillStyle = '#75966a';
+    for (const [ox, oy, rot, sz] of crownLeaves) {
+      ctx.save();
+      ctx.translate(px + ox, py + oy);
+      ctx.rotate(rot);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, sz, sz * 0.62, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    drawVine(px - 22, py - 50, [
+      [px - 36 + sw1 * 0.3, py - 24, -0.8, 10],
+      [px - 44 + sw1 * 0.6, py + 8, -0.5, 11],
+      [px - 38 + sw1 * 0.9, py + 44, -0.9, 10],
+      [px - 46 + sw1 * 1.2, py + 76, -0.6, 9]
+    ], '#67895c');
+
+    drawVine(px + 20, py - 48, [
+      [px + 34 + sw2 * 0.3, py - 18, 0.7, 10],
+      [px + 42 + sw2 * 0.7, py + 18, 0.9, 11],
+      [px + 36 + sw2 * 1.1, py + 52, 0.5, 9]
+    ], '#7da072');
+
+    ctx.restore();
+  }
+
+  function drawFloor(t) {
+    ctx.save();
+    // Baseboard
+    ctx.fillStyle = '#e5d4be';
+    ctx.fillRect(0, 606, W, 22);
+    ctx.fillStyle = '#c4ab8e';
+    ctx.fillRect(0, 606, W, 3);
+    ctx.fillStyle = '#9f8265';
+    ctx.fillRect(0, 626, W, 3);
+
+    // Warm oak floorboards
+    const flGrad = ctx.createLinearGradient(0, 628, 0, H);
+    flGrad.addColorStop(0, '#c29264');
+    flGrad.addColorStop(1, '#9d6e45');
+    ctx.fillStyle = flGrad;
+    ctx.fillRect(0, 628, W, H - 628);
+
+    // Floor plank lines
+    ctx.strokeStyle = 'rgba(85, 52, 28, 0.28)';
+    ctx.lineWidth = 1.5;
+    const plankYs = [648, 672, 698];
+    for (const py of plankYs) {
+      ctx.beginPath();
+      ctx.moveTo(0, py);
+      ctx.lineTo(W, py);
+      ctx.stroke();
+    }
+    // Vertical plank joints in gentle perspective
+    const joints = [
+      [180, 628, 160, 648], [520, 628, 515, 648], [890, 628, 905, 648], [1140, 628, 1165, 648],
+      [340, 648, 325, 672], [740, 648, 748, 672], [1040, 648, 1062, 672],
+      [210, 672, 185, 698], [620, 672, 625, 698], [945, 672, 962, 698],
+      [430, 698, 418, 720], [840, 698, 855, 720], [1150, 698, 1180, 720]
+    ];
+    for (const [x1, y1, x2, y2] of joints) {
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    }
+
+    // Warm sun patch on the right-side hardwood floor (highlights the smash zone!)
+    const sunFloor = ctx.createLinearGradient(740, 628, 1180, 720);
+    sunFloor.addColorStop(0, 'rgba(255, 232, 178, 0.28)');
+    sunFloor.addColorStop(0.65, 'rgba(255, 224, 160, 0.20)');
+    sunFloor.addColorStop(1, 'rgba(255, 224, 160, 0)');
+    ctx.fillStyle = sunFloor;
+    ctx.beginPath();
+    ctx.moveTo(790, 628);
+    ctx.lineTo(1140, 628);
+    ctx.lineTo(1235, 720);
+    ctx.lineTo(845, 720);
+    ctx.closePath();
+    ctx.fill();
+
+    // Soft cozy woven rug peeking from the bottom-right corner
+    ctx.save();
+    ctx.fillStyle = '#d9ccb8';
+    ctx.beginPath();
+    ctx.moveTo(1065, 720);
+    ctx.lineTo(1110, 668);
+    ctx.lineTo(1280, 668);
+    ctx.lineTo(1280, 720);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#b49c82';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(1082, 720);
+    ctx.lineTo(1122, 676);
+    ctx.lineTo(1280, 676);
+    ctx.stroke();
+    ctx.restore();
+
+    // Deep soft shadow under the walnut table
+    const tShadow = ctx.createLinearGradient(0, 632, 825, 675);
+    tShadow.addColorStop(0, 'rgba(54, 34, 20, 0.42)');
+    tShadow.addColorStop(0.85, 'rgba(54, 34, 20, 0.34)');
+    tShadow.addColorStop(1, 'rgba(54, 34, 20, 0)');
+    ctx.fillStyle = tShadow;
+    ctx.beginPath();
+    ctx.moveTo(0, 634);
+    ctx.lineTo(815, 634);
+    ctx.lineTo(832, 692);
+    ctx.lineTo(0, 692);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function drawTable(t) {
+    ctx.save();
+    // Back-right tapered table leg (receded & darker)
+    ctx.fillStyle = '#5d3b26';
+    ctx.beginPath();
+    ctx.moveTo(744, 502);
+    ctx.lineTo(766, 502);
+    ctx.lineTo(774, 650);
+    ctx.lineTo(758, 650);
+    ctx.closePath();
+    ctx.fill();
+
+    // Back-left table leg
+    ctx.fillStyle = '#5d3b26';
+    ctx.beginPath();
+    ctx.moveTo(116, 502);
+    ctx.lineTo(138, 502);
+    ctx.lineTo(130, 652);
+    ctx.lineTo(114, 652);
+    ctx.closePath();
+    ctx.fill();
+
+    // Under-table apron
+    ctx.fillStyle = '#68432b';
+    ctx.fillRect(-10, 500, 795, 22);
+
+    // Front-left tapered table leg
+    ctx.fillStyle = '#7d5235';
+    ctx.beginPath();
+    ctx.moveTo(64, 504);
+    ctx.lineTo(94, 504);
+    ctx.lineTo(80, 686);
+    ctx.lineTo(60, 686);
+    ctx.closePath();
+    ctx.fill();
+
+    // Front-right tapered table leg (hero leg with sunlit left highlight!)
+    ctx.fillStyle = '#85583a';
+    ctx.beginPath();
+    ctx.moveTo(768, 504);
+    ctx.lineTo(798, 504);
+    ctx.lineTo(814, 686);
+    ctx.lineTo(794, 686);
+    ctx.closePath();
+    ctx.fill();
+    // Sunlit bevel on leg
+    ctx.fillStyle = '#a06e4c';
+    ctx.beginPath();
+    ctx.moveTo(768, 504);
+    ctx.lineTo(776, 504);
+    ctx.lineTo(800, 686);
+    ctx.lineTo(794, 686);
+    ctx.closePath();
+    ctx.fill();
+
+    // Leg floor contact shadows
+    ctx.fillStyle = 'rgba(42, 24, 12, 0.35)';
+    ctx.beginPath();
+    ctx.ellipse(804, 687, 18, 4.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(766, 651, 14, 3.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Tabletop 2.5D top plane (warm sunlit walnut)
+    const topGrad = ctx.createLinearGradient(0, 408, 840, 480);
+    topGrad.addColorStop(0, '#c89566');
+    topGrad.addColorStop(0.55, '#b68052');
+    topGrad.addColorStop(1, '#9d6a40');
+    ctx.fillStyle = topGrad;
+    ctx.beginPath();
+    ctx.moveTo(-20, 408);
+    ctx.lineTo(818, 408);
+    ctx.lineTo(836, 480);
+    ctx.lineTo(-20, 480);
+    ctx.closePath();
+    ctx.fill();
+
+    // Subtle wood grain lines along tabletop
+    ctx.strokeStyle = 'rgba(92, 54, 28, 0.16)';
+    ctx.lineWidth = 1.4;
+    for (let i = 0; i < 6; i++) {
+      const gy = 420 + i * 10.5;
+      const gxEnd = lerp(818, 834, (gy - 408) / 72);
+      ctx.beginPath();
+      ctx.moveTo(-10, gy);
+      ctx.bezierCurveTo(260, gy - 2.5, 560, gy + 2.5, gxEnd - 6, gy);
+      ctx.stroke();
+    }
+
+    // Warm sunlit pool across center of tabletop
+    const tableSun = ctx.createLinearGradient(140, 408, 720, 480);
+    tableSun.addColorStop(0, 'rgba(255, 242, 206, 0.22)');
+    tableSun.addColorStop(0.65, 'rgba(255, 236, 192, 0.14)');
+    tableSun.addColorStop(1, 'rgba(255, 236, 192, 0)');
+    ctx.fillStyle = tableSun;
+    ctx.beginPath();
+    ctx.moveTo(160, 408);
+    ctx.lineTo(680, 408);
+    ctx.lineTo(750, 480);
+    ctx.lineTo(120, 480);
+    ctx.closePath();
+    ctx.fill();
+
+    // Front thick edge of tabletop
+    ctx.fillStyle = '#825334';
+    ctx.fillRect(-20, 480, 856, 26);
+    // Top crisp highlight rim on front edge
+    ctx.fillStyle = '#d8aa7c';
+    ctx.fillRect(-20, 478, 856, 3);
+
+    // Right beveled edge thickness (2.5D depth!)
+    ctx.fillStyle = '#6a4127';
+    ctx.beginPath();
+    ctx.moveTo(836, 480);
+    ctx.lineTo(818, 408);
+    ctx.lineTo(818, 434);
+    ctx.lineTo(836, 506);
+    ctx.closePath();
+    ctx.fill();
+
+    // Clean warm ink outline on table silhouette
+    ctx.strokeStyle = '#472c1c';
+    ctx.lineWidth = 2.2;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-20, 408);
+    ctx.lineTo(818, 408);
+    ctx.lineTo(836, 480);
+    ctx.lineTo(836, 506);
+    ctx.lineTo(-20, 506);
+    ctx.stroke();
+
+    // Cozy left-side tabletop props: folded linen cloth & hardcover book
+    drawTableProps();
+
+    ctx.restore();
+  }
+
+  function drawTableProps() {
+    ctx.save();
+    // Soft woven cream table mat on far left
+    ctx.fillStyle = '#e7dac6';
+    ctx.beginPath();
+    ctx.moveTo(-10, 424);
+    ctx.lineTo(245, 424);
+    ctx.lineTo(260, 468);
+    ctx.lineTo(-10, 468);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#cab79e';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Subtle terracotta stripe on linen mat
+    ctx.strokeStyle = 'rgba(186, 118, 92, 0.45)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-10, 459);
+    ctx.lineTo(255, 459);
+    ctx.stroke();
+
+    // Closed warm olive hardcover book sitting flat on the mat
+    ctx.fillStyle = 'rgba(65, 40, 22, 0.16)';
+    ctx.beginPath();
+    ctx.ellipse(135, 454, 96, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Book pages
+    ctx.fillStyle = '#f5ecd9';
+    ctx.beginPath();
+    ctx.moveTo(52, 438);
+    ctx.lineTo(212, 438);
+    ctx.lineTo(218, 452);
+    ctx.lineTo(50, 452);
+    ctx.closePath();
+    ctx.fill();
+
+    // Book top cover
+    ctx.fillStyle = '#6f846b';
+    ctx.beginPath();
+    ctx.moveTo(46, 422);
+    ctx.lineTo(208, 422);
+    ctx.lineTo(218, 441);
+    ctx.lineTo(48, 441);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#473124';
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+
+    // Little ribbon bookmark peeking out
+    ctx.fillStyle = '#d4745c';
+    ctx.beginPath();
+    ctx.moveTo(192, 441);
+    ctx.lineTo(202, 441);
+    ctx.lineTo(206, 462);
+    ctx.lineTo(198, 457);
+    ctx.lineTo(192, 462);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  // ---------- The Hero Cat (Adorable Ginger-and-Cream Tabby!) ----------
+  function drawCat(state) {
+    const {
+      t, catX, scootBob, bodyLean,
+      headLookX, headLookY, headTilt,
+      pupilScale, squintTop, squintBot, blink,
+      earFlat, earTwitchL, earTwitchR,
+      paw, tailTension, tailPuff
+    } = state;
+
+    const baseX = catX;
+    const baseY = TABLE_Y + 4 + scootBob;
+    const breath = Math.sin(t * 2.4) * 2.2;
+
+    const INK = '#3e271d';
+    const COAT = '#e99b54';
+    const COAT_SHADE = '#d47e39';
+    const COAT_LIGHT = '#f6bd7b';
+    const STRIPE = '#bd6228';
+    const CREAM = '#fbf2e2';
+    const CREAM_SHADE = '#eadbc3';
+
+    ctx.save();
+
+    // 1. Soft contact shadow on the walnut table
+    ctx.fillStyle = 'rgba(58, 34, 18, 0.25)';
+    ctx.beginPath();
+    ctx.ellipse(baseX - 6 + bodyLean * 14, TABLE_Y + 7, 74, 13, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 2. Expressive Fluffy Striped Tail (behind body)
+    drawCatTail(baseX - 48, baseY - 22, t, tailTension, tailPuff, COAT, STRIPE, CREAM, INK);
+
+    // 3. Body Transform (subtle lean + breathing squash/stretch)
+    const leanPx = bodyLean * 24;
+    const bodyTopX = baseX + 10 + leanPx;
+    const bodyTopY = baseY - 108 - breath * 0.7 + Math.abs(bodyLean) * 6;
+
+    // Back-left supporting paw (planted softly on table, tucked slightly behind)
+    ctx.save();
+    ctx.fillStyle = CREAM_SHADE;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.ellipse(baseX + 20 + leanPx * 0.25, baseY + 1, 16, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // Plump pear-shaped sitting body
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(baseX - 58, baseY - 6);
+    // Fluffy haunch curving up-left
+    ctx.bezierCurveTo(
+      baseX - 74, baseY - 52,
+      baseX - 46 + leanPx * 0.4, baseY - 116,
+      bodyTopX - 18, bodyTopY - 8
+    );
+    // Neck & shoulder top
+    ctx.bezierCurveTo(
+      bodyTopX + 14, bodyTopY - 14,
+      bodyTopX + 42, bodyTopY + 6,
+      baseX + 46 + leanPx * 0.65, baseY - 48
+    );
+    // Front chest curve down to sitting base
+    ctx.bezierCurveTo(
+      baseX + 52 + leanPx * 0.45, baseY - 12,
+      baseX + 38, baseY + 6,
+      baseX + 8, baseY + 6
+    );
+    ctx.bezierCurveTo(
+      baseX - 24, baseY + 7,
+      baseX - 52, baseY + 4,
+      baseX - 58, baseY - 6
+    );
+    ctx.closePath();
+
+    // Body base gradient (warm sunlit left rim -> rich ginger right)
+    const bodyGrad = ctx.createLinearGradient(baseX - 68, baseY - 95, baseX + 55, baseY);
+    bodyGrad.addColorStop(0, COAT_LIGHT);
+    bodyGrad.addColorStop(0.35, COAT);
+    bodyGrad.addColorStop(1, COAT_SHADE);
+    ctx.fillStyle = bodyGrad;
+    ctx.fill();
+
+    // Clip markings inside body silhouette
+    ctx.save();
+    ctx.clip();
+
+    // Soft tabby back stripes along the curved back
+    ctx.fillStyle = STRIPE;
+    const backStripes = [
+      [baseX - 54, baseY - 64, 0.35, 22, 6.5],
+      [baseX - 46, baseY - 82, 0.45, 24, 6.5],
+      [baseX - 34, baseY - 98, 0.55, 20, 6.0]
+    ];
+    for (const [sx, sy, rot, rw, rh] of backStripes) {
+      ctx.save();
+      ctx.translate(sx + leanPx * 0.25, sy);
+      ctx.rotate(rot);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rw, rh, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Creamy white fluffy chest bib & belly
+    ctx.fillStyle = CREAM;
+    ctx.beginPath();
+    ctx.ellipse(baseX + 26 + leanPx * 0.55, baseY - 46, 32, 52, -0.15 + bodyLean * 0.25, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Soft warm shading under chin onto chest
+    ctx.fillStyle = 'rgba(175, 118, 72, 0.18)';
+    ctx.beginPath();
+    ctx.ellipse(bodyTopX + 12, bodyTopY + 12, 34, 16, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore(); // unclip
+
+    // Body outline
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.6;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    // Cute tucked hind-haunch curve line & little cream back foot
+    ctx.strokeStyle = 'rgba(110, 58, 28, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(baseX - 24, baseY - 22, 26, Math.PI * 0.65, Math.PI * 1.42);
+    ctx.stroke();
+
+    ctx.fillStyle = CREAM;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.ellipse(baseX - 42, baseY + 3, 14, 7.5, -0.05, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.restore();
+
+    // 4. Front-Left Supporting Leg (planted neatly in front)
+    drawSupportingLeg(baseX + 6 + leanPx * 0.35, baseY - 56, baseX + 18 + leanPx * 0.15, baseY + 4, COAT, CREAM, INK);
+
+    // 5. Front-Right "Action" Arm & Paw (reaches, hovers, hesitates, pokes!)
+    const shoulderX = baseX + 34 + leanPx * 0.72;
+    const shoulderY = baseY - 68 + breath * 0.3;
+    drawActionPaw(shoulderX, shoulderY, paw.x, paw.y, paw.lifted, COAT, COAT_LIGHT, CREAM, INK);
+
+    // 6. Expressive Cat Head (with 2.5D head-turn, ears, dynamic boba eyes, whiskers!)
+    const headX = bodyTopX + 8 + headLookX * 6;
+    const headY = bodyTopY - 24 + headLookY * 4;
+    drawCatHead({
+      x: headX, y: headY,
+      lookX: headLookX, lookY: headLookY, tilt: headTilt,
+      pupilScale, squintTop, squintBot, blink,
+      earFlat, earTwitchL, earTwitchR,
+      t, COAT, COAT_LIGHT, COAT_SHADE, STRIPE, CREAM, INK
+    });
+
+    ctx.restore();
+  }
+
+  function drawCatTail(ax, ay, t, tension, puff, COAT, STRIPE, CREAM, INK) {
+    ctx.save();
+    // Tail language: slow graceful sway when relaxed; brisk tip twitch when focused/naughty!
+    const baseFreq = lerp(1.2, 2.7, tension);
+    const wave1 = Math.sin(t * baseFreq) * lerp(18, 9, tension);
+    const tipTwitch = Math.sin(t * lerp(2.0, 6.2, tension) + 0.8) * lerp(8, 20, tension);
+
+    const p0 = { x: ax, y: ay };
+    const p1 = { x: ax - 54, y: ay + 6 + wave1 * 0.25 };
+    const p2 = { x: ax - 94 + wave1 * 0.4, y: ay - 46 + wave1 * 0.4 };
+    const p3 = { x: ax - 78 + wave1 * 0.7 + tipTwitch, y: ay - 102 - tension * 16 + tipTwitch * 0.3 };
+
+    const thickness = 21 * (1 + puff * 0.42);
+
+    // Sample points along cubic bezier for clean stroke + tabby rings
+    const N = 22;
+    const pts = [];
+    for (let i = 0; i <= N; i++) {
+      const u = i / N;
+      const m = 1 - u;
+      const x = m*m*m*p0.x + 3*m*m*u*p1.x + 3*m*u*u*p2.x + u*u*u*p3.x;
+      const y = m*m*m*p0.y + 3*m*m*u*p1.y + 3*m*u*u*p2.y + u*u*u*p3.y;
+      pts.push({ x, y });
+    }
+
+    const strokePath = () => {
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    };
+
+    // Dark ink outer outline
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    strokePath();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = thickness + 5.2;
+    ctx.stroke();
+
+    // Ginger tail core
+    strokePath();
+    ctx.strokeStyle = COAT;
+    ctx.lineWidth = thickness;
+    ctx.stroke();
+
+    // Cute tabby stripes along tail
+    ctx.strokeStyle = STRIPE;
+    ctx.lineWidth = thickness * 0.86;
+    ctx.lineCap = 'butt';
+    const ringIndices = [5, 10, 15];
+    for (const idx of ringIndices) {
+      ctx.beginPath();
+      ctx.moveTo(pts[idx].x, pts[idx].y);
+      ctx.lineTo(pts[idx + 2].x, pts[idx + 2].y);
+      ctx.stroke();
+    }
+
+    // Cream tail tip!
+    ctx.strokeStyle = CREAM;
+    ctx.lineCap = 'round';
+    ctx.lineWidth = thickness * 0.92;
+    ctx.beginPath();
+    ctx.moveTo(pts[N - 3].x, pts[N - 3].y);
+    ctx.lineTo(pts[N].x, pts[N].y);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawSupportingLeg(sx, sy, px, py, COAT, CREAM, INK) {
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    const cx = lerp(sx, px, 0.48) - 4;
+    const cy = lerp(sy, py, 0.55);
+
+    // Ink outline
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 25;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.quadraticCurveTo(cx, cy, px, py - 4);
+    ctx.stroke();
+
+    // Ginger upper arm
+    ctx.strokeStyle = COAT;
+    ctx.lineWidth = 20;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.quadraticCurveTo(cx, cy, px, py - 4);
+    ctx.stroke();
+
+    // Cream white sock & cute rounded paw
+    ctx.fillStyle = CREAM;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.ellipse(px + 4, py - 1, 15, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Little toe lines
+    ctx.strokeStyle = 'rgba(72, 42, 28, 0.55)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(px + 9, py + 2);
+    ctx.lineTo(px + 12, py + 7);
+    ctx.moveTo(px + 14, py + 0);
+    ctx.lineTo(px + 17, py + 5);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawActionPaw(sx, sy, px, py, lifted, COAT, COAT_LIGHT, CREAM, INK) {
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    // Natural elbow/wrist droop between shoulder and paw
+    const dx = px - sx;
+    const dy = py - sy;
+    const dist = Math.hypot(dx, dy);
+    const sag = lerp(18, 8, clamp(dist / 130, 0, 1)) * (1 - lifted * 0.35);
+    const mx = sx + dx * 0.45;
+    const my = sy + dy * 0.52 + sag;
+
+    // 1. Arm ink silhouette
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 24.5;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.quadraticCurveTo(mx, my, px - 6, py);
+    ctx.stroke();
+
+    // 2. Ginger fur fill
+    ctx.strokeStyle = COAT;
+    ctx.lineWidth = 19.5;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.quadraticCurveTo(mx, my, px - 6, py);
+    ctx.stroke();
+
+    // Sunlit top edge highlight on arm
+    ctx.strokeStyle = COAT_LIGHT;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(sx + 4, sy - 5);
+    ctx.quadraticCurveTo(mx, my - 6, px - 14, py - 5);
+    ctx.stroke();
+
+    // 3. Cream white sock cuff on lower forearm
+    const cuffT = 0.72;
+    const cuffX = (1 - cuffT) * (1 - cuffT) * sx + 2 * (1 - cuffT) * cuffT * mx + cuffT * cuffT * (px - 6);
+    const cuffY = (1 - cuffT) * (1 - cuffT) * sy + 2 * (1 - cuffT) * cuffT * my + cuffT * cuffT * py;
+    ctx.strokeStyle = CREAM;
+    ctx.lineWidth = 19.2;
+    ctx.beginPath();
+    ctx.moveTo(cuffX, cuffY);
+    ctx.lineTo(px - 5, py);
+    ctx.stroke();
+
+    // 4. Cute rounded paw pad (tilts slightly upward when hovering/pushing)
+    const pawAng = Math.atan2(py - my, px - mx) * 0.45 - lifted * 0.15;
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(pawAng);
+
+    ctx.fillStyle = CREAM;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.ellipse(2, 0, 15.5, 11.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Soft pink toe beans peek slightly underneath when paw is lifted in hesitation!
+    if (lifted > 0.25) {
+      ctx.fillStyle = `rgba(238, 152, 154, ${clamp((lifted - 0.25) * 1.1, 0, 0.85)})`;
+      ctx.beginPath();
+      ctx.ellipse(6, 5.5, 4.2, 2.8, 0.2, 0, Math.PI * 2);
+      ctx.ellipse(12, 3.2, 2.6, 2.0, 0.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Crisp cute paw toe dividers
+    ctx.strokeStyle = 'rgba(72, 42, 28, 0.58)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(10, -4);
+    ctx.lineTo(15.5, -2.5);
+    ctx.moveTo(10, 2);
+    ctx.lineTo(15.5, 3);
+    ctx.stroke();
+
+    ctx.restore();
+    ctx.restore();
+  }
+
+  function drawCatHead(p) {
+    const {
+      x, y, lookX, lookY, tilt,
+      pupilScale, squintTop, squintBot, blink,
+      earFlat, earTwitchL, earTwitchR,
+      t, COAT, COAT_LIGHT, COAT_SHADE, STRIPE, CREAM, INK
+    } = p;
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(tilt);
+
+    // 1. Ears (positioned behind head dome with 2.5D parallax shift)
+    const earShiftX = -lookX * 9;
+    drawEar(-34 + earShiftX * 0.6, -34, -0.34 - earFlat * 0.48 - earTwitchL, 1 - Math.max(0, lookX) * 0.16, COAT, COAT_SHADE, INK);
+    drawEar(34 + earShiftX * 0.6, -34, 0.34 + earFlat * 0.48 + earTwitchR, 1 - Math.max(0, -lookX) * 0.16, COAT, COAT_SHADE, INK);
+
+    // 2. Plump fluffy head silhouette (wide squircle with cute cheek tufts!)
+    ctx.beginPath();
+    ctx.moveTo(0, -47);
+    // Right crown -> cheek puff -> chin
+    ctx.bezierCurveTo(36, -47, 56, -24, 57, 2);
+    // Right fluffy cheek tuft
+    ctx.quadraticCurveTo(64, 10, 54, 16);
+    ctx.bezierCurveTo(50, 35, 28, 45, 0, 45);
+    // Left chin -> cheek puff -> crown
+    ctx.bezierCurveTo(-28, 45, -50, 35, -54, 16);
+    ctx.quadraticCurveTo(-64, 10, -57, 2);
+    ctx.bezierCurveTo(-56, -24, -36, -47, 0, -47);
+    ctx.closePath();
+
+    const headGrad = ctx.createRadialGradient(-18, -18, 8, 0, 4, 66);
+    headGrad.addColorStop(0, COAT_LIGHT);
+    headGrad.addColorStop(0.55, COAT);
+    headGrad.addColorStop(1, COAT_SHADE);
+    ctx.fillStyle = headGrad;
+    ctx.fill();
+
+    // Clip head markings inside head silhouette
+    ctx.save();
+    ctx.clip();
+
+    // Facial center shifts smoothly with 2.5D head turn!
+    const fx = lookX * 22;
+    const fy = lookY * 13;
+
+    // Creamy-white lower muzzle/cheek patch (gives adorable calico/tabby contrast!)
+    ctx.fillStyle = CREAM;
+    ctx.beginPath();
+    ctx.ellipse(fx, fy + 24, 38, 25, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Little blaze up between eyes
+    ctx.beginPath();
+    ctx.moveTo(fx - 10, fy + 8);
+    ctx.quadraticCurveTo(fx, fy - 14, fx + 10, fy + 8);
+    ctx.closePath();
+    ctx.fill();
+
+    // Classic cute tabby forehead stripes ("M" / three strokes)
+    ctx.strokeStyle = STRIPE;
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 4.2;
+    ctx.beginPath();
+    ctx.moveTo(fx, fy - 42);
+    ctx.lineTo(fx, fy - 25);
+    ctx.moveTo(fx - 13, fy - 38);
+    ctx.quadraticCurveTo(fx - 11, fy - 28, fx - 8, fy - 23);
+    ctx.moveTo(fx + 13, fy - 38);
+    ctx.quadraticCurveTo(fx + 11, fy - 28, fx + 8, fy - 23);
+    ctx.stroke();
+
+    // Side cheek tabby marks
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(-54, 4); ctx.lineTo(-39, 7);
+    ctx.moveTo(-52, 13); ctx.lineTo(-40, 14);
+    ctx.moveTo(54, 4); ctx.lineTo(39, 7);
+    ctx.moveTo(52, 13); ctx.lineTo(40, 14);
+    ctx.stroke();
+
+    ctx.restore(); // unclip head
+
+    // Crisp warm ink outline of head
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.6;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+
+    // 3. Facial Features (shifted by faceX, faceY)
+    const faceX = lookX * 21;
+    const faceY = lookY * 12;
+
+    // Soft rosy cheek blushes
+    ctx.fillStyle = 'rgba(238, 128, 114, 0.30)';
+    ctx.beginPath();
+    ctx.ellipse(faceX - 26, faceY + 14, 9.5, 5.2, 0, 0, Math.PI * 2);
+    ctx.ellipse(faceX + 26, faceY + 14, 9.5, 5.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Eyes! (Left & Right with subtle 2.5D perspective scale)
+    const eyeSep = 21.5;
+    const eyeY = faceY - 1;
+    const eyeLScaleX = 1 - Math.max(0, lookX) * 0.16;
+    const eyeRScaleX = 1 - Math.max(0, -lookX) * 0.16;
+
+    drawCatEye(faceX - eyeSep, eyeY, eyeLScaleX, lookX, lookY, pupilScale, squintTop, squintBot, blink, COAT, INK);
+    drawCatEye(faceX + eyeSep, eyeY, eyeRScaleX, lookX, lookY, pupilScale, squintTop, squintBot, blink, COAT, INK);
+
+    // Cute tiny pastel pink triangle nose
+    ctx.fillStyle = '#ed8b8e';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.6;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(faceX - 5.2, faceY + 9.5);
+    ctx.lineTo(faceX + 5.2, faceY + 9.5);
+    ctx.lineTo(faceX, faceY + 15.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Adorable ":3" cat mouth
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.1;
+    ctx.lineCap = 'round';
+    const smileLift = squintBot * 2.2;
+    ctx.beginPath();
+    ctx.moveTo(faceX, faceY + 15.2);
+    ctx.lineTo(faceX, faceY + 18.8);
+    ctx.moveTo(faceX - 10.5, faceY + 19.5 - smileLift);
+    ctx.quadraticCurveTo(faceX - 5.2, faceY + 24.5, faceX, faceY + 18.8);
+    ctx.quadraticCurveTo(faceX + 5.2, faceY + 24.5, faceX + 10.5, faceY + 19.5 - smileLift);
+    ctx.stroke();
+
+    // Delicate twitching whiskers
+    const wTwitch = Math.sin(t * 3.1) * 0.03;
+    ctx.strokeStyle = 'rgba(72, 46, 34, 0.72)';
+    ctx.lineWidth = 1.5;
+    const leftLen = lerp(1.0, 0.72, Math.max(0, lookX));
+    const rightLen = lerp(1.0, 0.72, Math.max(0, -lookX));
+    // Left whiskers
+    drawWhisker(faceX - 28, faceY + 13, -Math.PI + 0.18 + wTwitch, 30 * leftLen);
+    drawWhisker(faceX - 30, faceY + 18, -Math.PI + 0.02 - wTwitch, 32 * leftLen);
+    drawWhisker(faceX - 28, faceY + 23, -Math.PI - 0.14 + wTwitch, 26 * leftLen);
+    // Right whiskers
+    drawWhisker(faceX + 28, faceY + 13, -0.18 - wTwitch, 30 * rightLen);
+    drawWhisker(faceX + 30, faceY + 18, -0.02 + wTwitch, 32 * rightLen);
+    drawWhisker(faceX + 28, faceY + 23, 0.14 - wTwitch, 26 * rightLen);
+
+    ctx.restore();
+  }
+
+  function drawEar(ex, ey, rot, scaleX, COAT, COAT_SHADE, INK) {
+    ctx.save();
+    ctx.translate(ex, ey);
+    ctx.rotate(rot);
+    ctx.scale(scaleX, 1);
+
+    // Outer ear rounded triangle
+    ctx.fillStyle = COAT;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.6;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-17, 14);
+    ctx.quadraticCurveTo(-18, -16, -2, -26);
+    ctx.quadraticCurveTo(2, -29, 6, -25);
+    ctx.quadraticCurveTo(18, -12, 16, 14);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Soft pink inner ear
+    ctx.fillStyle = '#f3b2a3';
+    ctx.beginPath();
+    ctx.moveTo(-9, 10);
+    ctx.quadraticCurveTo(-9, -10, 1, -17);
+    ctx.quadraticCurveTo(9, -8, 9, 10);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function drawCatEye(ex, ey, scaleX, lookX, lookY, pupilScale, squintTop, squintBot, blink, COAT, INK) {
+    ctx.save();
+    ctx.translate(ex, ey);
+    ctx.scale(scaleX, 1);
+
+    const rx = 11.2;
+    const ry = 12.2;
+
+    // If fully blinking or super-serene squinted, draw adorable curved closed lid!
+    if (blink > 0.86) {
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      if (squintBot > 0.3) {
+        // Happy serene upward arc ^
+        ctx.moveTo(-rx * 0.9, 2);
+        ctx.quadraticCurveTo(0, -7, rx * 0.9, 2);
+      } else {
+        // Gentle relaxed downward blink curve
+        ctx.moveTo(-rx * 0.9, 0);
+        ctx.quadraticCurveTo(0, 5.5, rx * 0.9, 0);
+      }
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+
+    // Clip iris & pupil inside eye ellipse
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+    ctx.clip();
+
+    // Rich golden-amber honey iris
+    const irisGrad = ctx.createRadialGradient(0, 3, 2, 0, 0, ry * 1.15);
+    irisGrad.addColorStop(0, '#f7cf62');
+    irisGrad.addColorStop(0.65, '#dfa036');
+    irisGrad.addColorStop(1, '#a96c1d');
+    ctx.fillStyle = irisGrad;
+    ctx.fillRect(-rx - 2, -ry - 2, rx * 2 + 4, ry * 2 + 4);
+
+    // Dynamic pupil (tracks gaze slightly + dilates wide when focused on mug!)
+    const gx = lookX * 3.0;
+    const gy = lookY * 3.0;
+    const prx = rx * pupilScale * 0.88;
+    const pry = ry * pupilScale * 0.92;
+    ctx.fillStyle = '#241610';
+    ctx.beginPath();
+    ctx.ellipse(gx, gy, prx, pry, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Glossy big catchlight + tiny secondary sparkle (instant Pixar/Ghibli life!)
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.ellipse(gx - 3.6, gy - 4.0, 3.6, 3.3, -0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
+    ctx.beginPath();
+    ctx.arc(gx + 3.4, gy + 3.8, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Upper eyelid droop (blink + cool half-lidded deadpan / blissful calm)
+    const topLid = clamp(Math.max(squintTop, blink * 0.92), 0, 1);
+    if (topLid > 0.01) {
+      const lidY = lerp(-ry - 2, ry * 0.72, topLid);
+      ctx.fillStyle = COAT;
+      ctx.fillRect(-rx - 2, -ry - 4, rx * 2 + 4, lidY - (-ry - 4));
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(-rx - 1, lidY);
+      ctx.quadraticCurveTo(0, lidY + 2.2, rx + 1, lidY);
+      ctx.stroke();
+    }
+
+    // Lower happy eyelid (angelic innocent aftermath!)
+    if (squintBot > 0.01) {
+      const botY = lerp(ry + 2, 2.5, squintBot);
+      ctx.fillStyle = COAT;
+      ctx.beginPath();
+      ctx.moveTo(-rx - 2, ry + 4);
+      ctx.lineTo(-rx - 2, botY + 3);
+      ctx.quadraticCurveTo(0, botY - 5.5, rx + 2, botY + 3);
+      ctx.lineTo(rx + 2, ry + 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.moveTo(-rx - 1, botY + 3);
+      ctx.quadraticCurveTo(0, botY - 5.5, rx + 1, botY + 3);
+      ctx.stroke();
+    }
+
+    ctx.restore(); // unclip eye
+
+    // Clean eye rim outline
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawWhisker(x, y, ang, len) {
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    const ex = x + Math.cos(ang) * len;
+    const ey = y + Math.sin(ang) * len;
+    const cx = x + Math.cos(ang) * len * 0.5;
+    const cy = y + Math.sin(ang) * len * 0.5 - 2.5;
+    ctx.quadraticCurveTo(cx, cy, ex, ey);
+    ctx.stroke();
+  }
+
+  // ---------- The Ceramic Mug, Steam, Fall & Shatter ----------
+  function drawMugOrShatter(state) {
+    const { t, mug } = state;
+
+    if (mug.phase === 'table' || mug.phase === 'fall') {
+      // 1. Contact shadow on table (fades as mug leaves edge) or growing shadow on floor!
+      if (mug.phase === 'table') {
+        const overhang = clamp((mug.x + 26 - TABLE_EDGE_X) / 52, 0, 1);
+        ctx.save();
+        ctx.fillStyle = `rgba(54, 32, 16, ${0.26 * (1 - overhang * 0.55)})`;
+        ctx.beginPath();
+        // Clip shadow to table surface right edge so it doesn't float in midair!
+        ctx.rect(0, 408, TABLE_EDGE_X + 2, 80);
+        ctx.clip();
+        ctx.ellipse(mug.x + 3, TABLE_Y + 3, 29, 7.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Subtle wooden scrape marks & tiny motion dust puffs when nudged!
+        if (mug.scrape > 0.05) {
+          ctx.save();
+          ctx.strokeStyle = `rgba(255, 240, 214, ${mug.scrape * 0.55})`;
+          ctx.lineWidth = 2;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(mug.scrapeX - 16, TABLE_Y + 1);
+          ctx.lineTo(mug.scrapeX - 4, TABLE_Y + 1);
+          ctx.moveTo(mug.scrapeX - 24, TABLE_Y - 5);
+          ctx.lineTo(mug.scrapeX - 11, TABLE_Y - 5);
+          ctx.stroke();
+          ctx.restore();
+        }
+      } else {
+        // Falling floor shadow approaching the hardwood planks
+        const heightNorm = clamp((FLOOR_Y - mug.y) / (FLOOR_Y - TABLE_Y), 0, 1);
+        ctx.fillStyle = `rgba(50, 28, 14, ${lerp(0.32, 0.08, heightNorm)})`;
+        ctx.beginPath();
+        ctx.ellipse(mug.x, FLOOR_Y + 4, lerp(30, 14, heightNorm), lerp(8, 3.5, heightNorm), 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 2. Delicate warm tea steam rising lazily when on table
+      if (mug.steamAlpha > 0.02) {
+        drawSteam(mug.x, mug.y - 68, t, mug.steamAlpha);
+      }
+
+      // 3. Mid-air splashing tea arc while falling!
+      if (mug.phase === 'fall' && mug.dt > 0.06) {
+        drawMidairTea(mug.x, mug.y, mug.angle, mug.dt);
+      }
+
+      // 4. Draw the ceramic mug (pivoting around bottom-right edge when tipping!)
+      ctx.save();
+      const pivotX = mug.angle > 0.02 ? 20 : 0;
+      ctx.translate(mug.x + pivotX, mug.y);
+      ctx.rotate(mug.angle);
+      ctx.translate(-pivotX, 0);
+      drawWholeMug();
+      ctx.restore();
+
+      // Subtle curved comic teeter arcs at the cliffhanger peak (t = 11.6..12.35)
+      if (mug.phase === 'table' && t > 11.58 && t < 12.35 && Math.abs(mug.angle) > 0.06) {
+        const a = clamp(Math.abs(mug.angle) * 3.5, 0, 0.7);
+        ctx.save();
+        ctx.strokeStyle = `rgba(74, 48, 34, ${a * 0.55})`;
+        ctx.lineWidth = 2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(mug.x + 28, mug.y - 52, 22, -1.1, -0.3);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(mug.x + 34, mug.y - 54, 28, -1.0, -0.35);
+        ctx.stroke();
+        ctx.restore();
+      }
+      return;
+    }
+
+    // SHATTERED PHASE (t >= T_IMPACT)
+    drawShatteredMug(mug.x, mug.y, mug.dt);
+  }
+
+  function drawWholeMug() {
+    const INK = '#3c2920';
+    const w = 52;
+    const h = 64;
+    const hw = w / 2;
+
+    // 1. Ceramic C-Handle on the right side
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 11.5;
+    ctx.beginPath();
+    ctx.moveTo(hw - 2, -h + 15);
+    ctx.bezierCurveTo(hw + 22, -h + 14, hw + 22, -16, hw - 2, -16);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#5395a6';
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(hw - 2, -h + 15);
+    ctx.bezierCurveTo(hw + 22, -h + 14, hw + 22, -16, hw - 2, -16);
+    ctx.stroke();
+
+    // Specular rim highlight on handle
+    ctx.strokeStyle = 'rgba(182, 225, 232, 0.55)';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(hw + 3, -h + 16);
+    ctx.bezierCurveTo(hw + 17, -h + 17, hw + 17, -30, hw + 12, -23);
+    ctx.stroke();
+    ctx.restore();
+
+    // 2. Main cylindrical stoneware mug body
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(-hw, -h);
+    ctx.lineTo(-hw + 1.5, -8);
+    ctx.quadraticCurveTo(-hw + 2, 2, 0, 2);
+    ctx.quadraticCurveTo(hw - 2, 2, hw - 1.5, -8);
+    ctx.lineTo(hw, -h);
+    ctx.closePath();
+
+    const bodyGrad = ctx.createLinearGradient(-hw, -h, hw, 0);
+    bodyGrad.addColorStop(0, '#85c6d3');
+    bodyGrad.addColorStop(0.32, '#5ea3b3');
+    bodyGrad.addColorStop(0.78, '#468494');
+    bodyGrad.addColorStop(1, '#346674');
+    ctx.fillStyle = bodyGrad;
+    ctx.fill();
+
+    // Clip surface details inside mug body
+    ctx.save();
+    ctx.clip();
+
+    // Warm unglazed stoneware ceramic foot band
+    ctx.fillStyle = '#e7d7bf';
+    ctx.fillRect(-hw - 2, -11, w + 4, 15);
+    ctx.fillStyle = '#cdb89c';
+    ctx.fillRect(6, -11, hw + 2, 15);
+
+    // Subtle glossy vertical highlight on sunlit left side
+    ctx.fillStyle = 'rgba(232, 249, 252, 0.34)';
+    ctx.fillRect(-hw + 6, -h, 8, h - 11);
+
+    // Adorable hand-painted cream daisy motif on center of mug
+    const dx = -2, dy = -35;
+    ctx.fillStyle = '#fbf4e4';
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.ellipse(dx + Math.cos(a) * 6.2, dy + Math.sin(a) * 6.2, 4.0, 2.5, a, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#f2be54';
+    ctx.beginPath();
+    ctx.arc(dx, dy, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore(); // unclip
+
+    // Crisp mug outline
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.3;
+    ctx.stroke();
+
+    // 3. Elliptical top rim & warm amber tea surface inside
+    ctx.fillStyle = '#f4ead8';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.ellipse(0, -h, hw, 7.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Warm amber tea inside
+    ctx.fillStyle = '#8b4a26';
+    ctx.beginPath();
+    ctx.ellipse(0, -h + 1.2, hw - 4.5, 4.4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Specular sheen on tea
+    ctx.fillStyle = 'rgba(255, 224, 178, 0.42)';
+    ctx.beginPath();
+    ctx.ellipse(-7, -h + 0.5, 7, 1.5, -0.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function drawSteam(x, y, t, alpha) {
+    ctx.save();
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 2; i++) {
+      const ph = (t * 0.48 + i * 0.5) % 1;
+      const a = Math.sin(ph * Math.PI) * 0.28 * alpha;
+      const sx = x + (i === 0 ? -7 : 7);
+      const sy = y - ph * 46;
+      const w = Math.sin(ph * 5 + i * 2) * 7;
+      ctx.strokeStyle = `rgba(255, 250, 240, ${a})`;
+      ctx.lineWidth = 3.2 * (1 - ph * 0.4);
+      ctx.beginPath();
+      ctx.moveTo(sx, sy + 18);
+      ctx.quadraticCurveTo(sx + w, sy + 6, sx - w * 0.6, sy - 10);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawMidairTea(mx, my, angle, dt) {
+    ctx.save();
+    // Tea flying out from the mug rim as it tumbles!
+    const rimX = mx + Math.sin(angle) * 52;
+    const rimY = my - Math.cos(angle) * 52;
+    ctx.fillStyle = 'rgba(146, 76, 36, 0.85)';
+    for (let i = 0; i < 6; i++) {
+      const lag = (i + 1) * 0.045;
+      const bx = rimX - i * 9 - dt * 18;
+      const by = rimY - i * 8 - dt * 24 + lag * lag * 320;
+      ctx.beginPath();
+      ctx.ellipse(bx, by, 5.5 - i * 0.5, 3.2 - i * 0.25, -0.45, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawShatteredMug(ix, iy, dt) {
+    const INK = '#3c2920';
+    ctx.save();
+
+    // 1. Expanding glossy amber tea puddle on the hardwood floor
+    const pScale = easeOutCubic(clamp(dt / 0.55, 0, 1));
+    ctx.save();
+    ctx.translate(ix + 16, iy + 6);
+    ctx.scale(pScale, pScale);
+    ctx.fillStyle = 'rgba(132, 66, 30, 0.72)';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 86, 17, 0.03, 0, Math.PI * 2);
+    ctx.ellipse(54, 6, 42, 10, -0.05, 0, Math.PI * 2);
+    ctx.ellipse(-48, 5, 36, 9, 0.08, 0, Math.PI * 2);
+    ctx.fill();
+    // Glossy sunlight reflection on tea puddle
+    ctx.fillStyle = 'rgba(255, 232, 194, 0.36)';
+    ctx.beginPath();
+    ctx.ellipse(-18, -4, 34, 4.5, -0.04, 0, Math.PI * 2);
+    ctx.ellipse(46, 3, 18, 2.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // 2. Impact dust cloud + crisp storybook shock lines (first 0.38s)
+    if (dt < 0.42) {
+      const u = dt / 0.42;
+      const inv = 1 - u;
+
+      // Ceramic dust puffs
+      ctx.fillStyle = `rgba(250, 240, 224, ${inv * 0.52})`;
+      for (let i = 0; i < 7; i++) {
+        const a = (i / 7) * Math.PI + Math.PI;
+        const dist = 14 + u * 62;
+        ctx.beginPath();
+        ctx.arc(ix + Math.cos(a) * dist * 1.2, iy + Math.sin(a) * dist * 0.48, 12 + u * 16, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Crisp radial impact burst lines (first 0.22s!)
+      if (dt < 0.22) {
+        const bu = dt / 0.22;
+        ctx.strokeStyle = `rgba(255, 246, 226, ${(1 - bu) * 0.9})`;
+        ctx.lineWidth = 2.6;
+        ctx.lineCap = 'round';
+        const rays = [-2.75, -2.35, -1.9, -1.45, -0.95, -0.5, -0.18];
+        for (const ra of rays) {
+          const r1 = 18 + bu * 36;
+          const r2 = 42 + bu * 56;
+          ctx.beginPath();
+          ctx.moveTo(ix + Math.cos(ra) * r1, iy - 6 + Math.sin(ra) * r1 * 0.72);
+          ctx.lineTo(ix + Math.cos(ra) * r2, iy - 6 + Math.sin(ra) * r2 * 0.72);
+          ctx.stroke();
+        }
+      }
+    }
+
+    // 3. Splashing tea droplets flying & landing on the floor
+    const gDrop = 1050;
+    ctx.fillStyle = 'rgba(138, 70, 32, 0.82)';
+    for (const d of splashDrops) {
+      const disc = d.vy * d.vy - 2 * gDrop * (iy - 10 - d.fy);
+      const tLand = (-d.vy + Math.sqrt(Math.max(0, disc))) / gDrop;
+      if (dt < tLand) {
+        const dx = ix + d.vx * dt;
+        const dy = (iy - 10) + d.vy * dt + 0.5 * gDrop * dt * dt;
+        ctx.beginPath();
+        ctx.arc(dx, dy, d.r, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        const dx = ix + d.vx * tLand;
+        ctx.beginPath();
+        ctx.ellipse(dx, d.fy, d.r * 1.55, d.r * 0.52, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // 4. Shattered Ceramic Shards & Intact Broken Handle (sorted by floor depth fy!)
+    const gShard = 1120;
+    const sorted = shards.slice().sort((a, b) => a.fy - b.fy);
+
+    for (const sh of sorted) {
+      const pos = evalBounceBody(ix, iy - 12, sh.vx, sh.vy, sh.fy, gShard, sh.restitution, sh.slideDecel, dt);
+      const ang = sh.rot0 + sh.vr * pos.rotFactor;
+
+      // Soft contact shadow under each shard
+      const hAbove = Math.max(0, sh.fy - pos.y);
+      ctx.fillStyle = `rgba(48, 28, 14, ${clamp(0.28 - hAbove * 0.002, 0.06, 0.28)})`;
+      ctx.beginPath();
+      ctx.ellipse(pos.x + 2, sh.fy + 3, 12 * sh.s, 3.8 * sh.s, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      ctx.translate(pos.x, pos.y);
+      ctx.rotate(ang);
+      if (pos.landed) {
+        // Gentle perspective flattening when resting flat on floor
+        ctx.scale(1, 0.62);
+      }
+
+      if (sh.type === 'handle') {
+        // Intact curved broken mug handle!
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 10.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 14, -Math.PI * 0.6, Math.PI * 0.6);
+        ctx.stroke();
+        ctx.strokeStyle = '#5c9ead';
+        ctx.lineWidth = 6.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 14, -Math.PI * 0.6, Math.PI * 0.6);
+        ctx.stroke();
+      } else {
+        // Ceramic polygon shard with cream stoneware thickness highlight
+        ctx.beginPath();
+        ctx.moveTo(sh.pts[0][0], sh.pts[0][1]);
+        for (let i = 1; i < sh.pts.length; i++) ctx.lineTo(sh.pts[i][0], sh.pts[i][1]);
+        ctx.closePath();
+
+        if (sh.type === 'cream' || sh.type === 'base') {
+          ctx.fillStyle = '#ede0ca';
+        } else {
+          ctx.fillStyle = '#5da2b2';
+        }
+        ctx.fill();
+
+        // Daisy fragment on one hero shard!
+        if (sh.type === 'daisy') {
+          ctx.fillStyle = '#fbf4e4';
+          ctx.beginPath();
+          ctx.arc(0, 0, 5.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#f2be54';
+          ctx.beginPath();
+          ctx.arc(0, 0, 2.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // White broken stoneware edge accent
+        if (sh.rim) {
+          ctx.strokeStyle = '#f6ecdb';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(sh.pts[0][0], sh.pts[0][1]);
+          ctx.lineTo(sh.pts[1][0], sh.pts[1][1]);
+          ctx.stroke();
+        }
+
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 1.9;
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  // ---------- Atmospheric Sunbeams, Dust Motes & Cinema Finish ----------
+  function drawAtmosphere(t) {
+    ctx.save();
+
+    // Diagonal golden afternoon sunbeams from the window across the cat & table
+    const beamPulse = 1 + Math.sin(t * 0.6) * 0.06;
+    const beam1 = ctx.createLinearGradient(80, 40, 820, 620);
+    beam1.addColorStop(0, `rgba(255, 244, 206, ${0.22 * beamPulse})`);
+    beam1.addColorStop(0.55, `rgba(255, 236, 188, ${0.10 * beamPulse})`);
+    beam1.addColorStop(1, 'rgba(255, 232, 178, 0)');
+    ctx.fillStyle = beam1;
+    ctx.beginPath();
+    ctx.moveTo(0, 35);
+    ctx.lineTo(220, 35);
+    ctx.lineTo(940, 720);
+    ctx.lineTo(440, 720);
+    ctx.closePath();
+    ctx.fill();
+
+    const beam2 = ctx.createLinearGradient(120, 160, 1180, 720);
+    beam2.addColorStop(0, `rgba(255, 246, 214, ${0.14 * beamPulse})`);
+    beam2.addColorStop(0.6, `rgba(255, 236, 188, ${0.06 * beamPulse})`);
+    beam2.addColorStop(1, 'rgba(255, 232, 178, 0)');
+    ctx.fillStyle = beam2;
+    ctx.beginPath();
+    ctx.moveTo(150, 120);
+    ctx.lineTo(225, 195);
+    ctx.lineTo(1220, 720);
+    ctx.lineTo(920, 720);
+    ctx.closePath();
+    ctx.fill();
+
+    // Floating golden dust motes
+    for (const m of motes) {
+      const mx = (m.x + t * m.vx) % (W - 40);
+      const my = m.y + Math.sin(t * 0.9 + m.phase) * 14 + t * m.vy * 0.15;
+      const wrappedY = ((my % 660) + 660) % 660;
+      const shimmer = 0.55 + 0.45 * Math.sin(t * 2.1 + m.phase);
+      // Brighter inside the diagonal sunbeam cone!
+      const inBeam = Math.abs((wrappedY - 90) - (mx - 90) * 0.62) < 230 ? 1 : 0.35;
+      ctx.fillStyle = `rgba(255, 248, 220, ${m.alpha * shimmer * inBeam})`;
+      ctx.beginPath();
+      ctx.arc(mx, wrappedY, m.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  function drawPostFX(fadeAlpha) {
+    // 1. Subtle organic paper/film texture overlay
+    ctx.save();
+    const pat = ctx.createPattern(grainCanvas, 'repeat');
+    ctx.fillStyle = pat;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+
+    // 2. Warm cinematic vignette
+    const vig = ctx.createRadialGradient(W * 0.5, H * 0.48, W * 0.32, W * 0.5, H * 0.5, W * 0.72);
+    vig.addColorStop(0, 'rgba(26, 18, 12, 0)');
+    vig.addColorStop(1, 'rgba(26, 16, 10, 0.36)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, W, H);
+
+    // 3. Seamless loop fade
+    if (fadeAlpha > 0.002) {
+      ctx.fillStyle = `rgba(22, 17, 14, ${fadeAlpha})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  function roundRect(c, x, y, w, h, r) {
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  }
+
+  // ---------- Main Render Loop ----------
+  function renderFrame(t) {
+    const state = getSceneState(t);
+
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // Camera transform (gentle dramatic zoom & subtle impact tremor)
+    ctx.save();
+    ctx.translate(W * 0.5 + state.shakeX, H * 0.5 + state.shakeY);
+    ctx.scale(state.camZoom, state.camZoom);
+    ctx.translate(-state.camFocusX, -state.camFocusY);
+
+    drawRoom(t);
+    drawCat(state);
+    drawMugOrShatter(state);
+    drawAtmosphere(t);
+
+    ctx.restore();
+
+    drawPostFX(state.fadeAlpha);
+    ctx.restore();
+
+    pbar.style.width = `${(t / DURATION) * 100}%`;
+  }
+
+  if (fixedTimeParam !== null && !Number.isNaN(fixedTimeParam)) {
+    const clampedT = ((fixedTimeParam % DURATION) + DURATION) % DURATION;
+    renderFrame(clampedT);
+  } else {
+    let simTime = 0;
+    let lastTs = performance.now();
+
+    function tick(now) {
+      const dt = Math.min((now - lastTs) / 1000, 0.05);
+      lastTs = now;
+      simTime = (simTime + dt) % DURATION;
+      renderFrame(simTime);
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+})();
+</script>
+</body>
+</html>
